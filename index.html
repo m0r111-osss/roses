@@ -8,28 +8,12 @@
 html,body{margin:0;height:100%;background:#05060d;overflow:hidden;overscroll-behavior:none}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab;-webkit-user-select:none;user-select:none}
 canvas:active{cursor:grabbing}
-:root{--p:0px;--s:0px}
-body.code{--p:calc(27vh + env(safe-area-inset-bottom))}
-body.code canvas{height:calc(100% - var(--p));left:var(--s);width:calc(100% - var(--s))}
-#panel{position:fixed;left:0;right:0;bottom:0;height:var(--p);overflow:hidden;background:#07080e;border-top:1px solid #232838;display:none}
-body.code #panel{display:block}
-#lines{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 10px);font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#c3cfe6}
-#lines div{display:flex;white-space:pre;overflow:hidden}
-#lines b{flex:none;width:3.6em;padding-right:1em;text-align:right;font-weight:400;color:#6b748c}
-#lines i{font-style:normal}.k1{color:#ff7f98}.k2{color:#ffbd66}.k3{color:#97e08f}.k4{color:#8791a8}.k5{color:#7cc7ff}
-#lines div:last-child span::after{content:"";display:inline-block;width:.6em;height:1.15em;vertical-align:-.2em;background:#ff7f98;animation:bl 1s steps(1) infinite}
-@keyframes bl{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){#lines div:last-child span::after{animation:none}}
-@media (min-aspect-ratio:1/1){body.code{--p:100vh;--s:min(38vw,560px)}body.code canvas{height:100%}#panel{right:auto;width:var(--s);border-top:0;border-right:1px solid #232838}body.code #hint{left:var(--s);bottom:14px}}
-#hint{position:fixed;left:0;right:0;bottom:calc(var(--p) + env(safe-area-inset-bottom) + 12px);margin:0;padding:0 20px;text-align:center;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#ffe9cf;text-shadow:0 0 6px #000,0 0 3px #000,0 0 12px #000;pointer-events:none;opacity:0;transition:opacity 1.2s}
-#re,#code{position:fixed;right:6px;top:calc(env(safe-area-inset-top) + 6px);width:48px;height:48px;border:0;border-radius:50%;background:#05060d99;color:#ffe2b8;padding:13px;cursor:pointer;opacity:.9}
-#code{right:60px}#code[aria-pressed=false]{opacity:.45}
-#re:focus-visible,#code:focus-visible{outline:2px solid #ffd9a8;outline-offset:2px}
-</style></head><body class="code">
+#hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);margin:0;padding:0 20px;text-align:center;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#ffe9cf;text-shadow:0 0 6px #000,0 0 3px #000,0 0 12px #000;pointer-events:none;opacity:0;transition:opacity 1.2s}
+#re{position:fixed;right:6px;top:calc(env(safe-area-inset-top) + 6px);width:48px;height:48px;border:0;border-radius:50%;background:#05060d99;color:#ffe2b8;padding:13px;cursor:pointer;opacity:.9}
+#re:focus-visible{outline:2px solid #ffd9a8;outline-offset:2px}
+</style></head><body>
 <canvas id="c" role="img" aria-label="Кришталева ваза з 51 трояндою біля зимового вікна, намальовано ASCII-символами"></canvas>
 <p id="hint">Проведи, щоб повернути букет. Торкнись троянди, щоб наблизити.</p>
-<div id="panel" aria-hidden="true"><div id="lines"></div></div>
-<button id="code" aria-label="Показати код" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg></button>
 <button id="re" aria-label="Спочатку"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 3.5v5h5"/></svg></button>
 <script id="src-shaders">
 // Усі шейдери сцени. Спершу малюється звичайна 3D-картинка, потім вона складається із символів.
@@ -1368,7 +1352,7 @@ function buildVase() {
 }
 </script>
 <script id="src-panel">
-// Код цієї сторінки: ділимо на рядки, фарбуємо й друкуємо в панелі
+// Код цієї сторінки: ділимо на рядки, фарбуємо й показуємо на початку сцени
 const CODE = (() => {
   const text = document.getElementById("src-meshes").textContent.trim();
   const KEY = /^(const|let|for|if|else|return|function|class|new|of|continue|do|while|this|constructor)$/;
@@ -1388,44 +1372,6 @@ const CODE = (() => {
   };
   const raw = text.split("\n");
   return { raw, lines: raw.map(split), find: (s) => Math.max(0, raw.findIndex((l) => l.includes(s))) };
-})();
-const PANEL = (() => {
-  const box = document.getElementById("lines");
-  // що показувати, поки на екрані відбувається відповідна частина сцени
-  const PLAN = ["function buildRose", "профіль уздовж пелюстки", "function buildBouquet", "function buildRoom", "свічки на латунній", "подарунки", "function petal", "function buildVase"];
-  let part = 0, line = 0, col = 0, left = 0, acc = 0, row = null;
-  const len = (n) => CODE.raw[n].length;
-  const paint = (el, n, upto) => {
-    el.textContent = "";
-    for (const [s, k] of CODE.lines[n]) {
-      if (upto <= 0) break;
-      const e = document.createElement("i");
-      e.className = "k" + k;
-      e.textContent = s.slice(0, upto);
-      upto -= s.length;
-      el.append(e);
-    }
-  };
-  const open = () => {
-    const r = document.createElement("div"), n = document.createElement("b");
-    n.textContent = line + 1;
-    row = document.createElement("span");
-    r.append(n, row);
-    box.append(r);
-    while (box.childElementCount > 40) box.firstElementChild.remove();
-  };
-  const jump = () => { line = CODE.find(PLAN[part % PLAN.length]); left = part % PLAN.length < 2 ? 34 : 26; col = 0; part++; };
-  const step = (n) => {
-    while (n > 0) {
-      if (!row) { if (left-- <= 0 || line >= CODE.raw.length) jump(); open(); col = CODE.raw[line].search(/\S|$/); }
-      const k = Math.min(n, len(line) - col);
-      col += k; n -= k + 1;
-      if (col >= len(line)) { paint(row, line, 1e9); row = null; line++; } else paint(row, line, col);
-    }
-  };
-  const reset = () => { box.textContent = ""; part = 0; row = null; jump(); step(620); };
-  reset();
-  return { reset, tick(dt, t, still) { if (still) return; acc += dt * (t < 13 ? 130 : 60); const n = acc | 0; if (n) { acc -= n; step(n); } } };
 })();
 </script>
 <script id="src-scene">
@@ -2145,7 +2091,6 @@ const PANEL = (() => {
           dis = 0;
           dying = false;
           t = still ? 16 : 0.2;
-          PANEL.reset();
           yaw = vel = 0;
           free = still;
           want.z = 1;
@@ -2159,7 +2104,6 @@ const PANEL = (() => {
         dirty = true;
       }
       place(dt);
-      PANEL.tick(dt, t, still);
       if (!still || dirty) {
         dirty = false;
         render();
@@ -2270,10 +2214,6 @@ const PANEL = (() => {
     cv.addEventListener("pointerup", lift);
     cv.addEventListener("pointercancel", lift);
     document.getElementById("re").addEventListener("click", again);
-    document.getElementById("code").addEventListener("click", (e) => {
-      const on = document.body.classList.toggle("code");
-      e.currentTarget.setAttribute("aria-pressed", on);
-    });
     addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft") vel = -1.2;
       if (e.key === "ArrowRight") vel = 1.2;
