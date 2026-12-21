@@ -6,16 +6,32 @@
 <style>
 :root{color-scheme:dark}
 html,body{margin:0;height:100%;background:#05060d;overflow:hidden;overscroll-behavior:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab;-webkit-user-select:none;user-select:none}
 canvas:active{cursor:grabbing}
-#hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);margin:0;padding:0 20px;text-align:center;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#ffe9cf;text-shadow:0 0 6px #000,0 0 3px #000,0 0 12px #000;pointer-events:none;opacity:0;transition:opacity 1.2s}
-#re{position:fixed;right:6px;top:calc(env(safe-area-inset-top) + 6px);width:48px;height:48px;border:0;border-radius:50%;background:transparent;color:#ffe2b8;padding:12px;cursor:pointer;opacity:.7}
-#re:focus-visible{outline:2px solid #ffd9a8;outline-offset:2px}
-</style></head><body>
+:root{--p:0px;--s:0px}
+body.code{--p:calc(27vh + env(safe-area-inset-bottom))}
+body.code canvas{height:calc(100% - var(--p));left:var(--s);width:calc(100% - var(--s))}
+#panel{position:fixed;left:0;right:0;bottom:0;height:var(--p);overflow:hidden;background:#07080e;border-top:1px solid #232838;display:none}
+body.code #panel{display:block}
+#lines{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 10px);font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#c3cfe6}
+#lines div{display:flex;white-space:pre;overflow:hidden}
+#lines b{flex:none;width:3.6em;padding-right:1em;text-align:right;font-weight:400;color:#6b748c}
+#lines i{font-style:normal}.k1{color:#ff7f98}.k2{color:#ffbd66}.k3{color:#97e08f}.k4{color:#8791a8}.k5{color:#7cc7ff}
+#lines div:last-child span::after{content:"";display:inline-block;width:.6em;height:1.15em;vertical-align:-.2em;background:#ff7f98;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#lines div:last-child span::after{animation:none}}
+@media (min-aspect-ratio:1/1){body.code{--p:100vh;--s:min(38vw,560px)}body.code canvas{height:100%}#panel{right:auto;width:var(--s);border-top:0;border-right:1px solid #232838}body.code #hint{left:var(--s);bottom:14px}}
+#hint{position:fixed;left:0;right:0;bottom:calc(var(--p) + env(safe-area-inset-bottom) + 12px);margin:0;padding:0 20px;text-align:center;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#ffe9cf;text-shadow:0 0 6px #000,0 0 3px #000,0 0 12px #000;pointer-events:none;opacity:0;transition:opacity 1.2s}
+#re,#code{position:fixed;right:6px;top:calc(env(safe-area-inset-top) + 6px);width:48px;height:48px;border:0;border-radius:50%;background:#05060d99;color:#ffe2b8;padding:13px;cursor:pointer;opacity:.9}
+#code{right:60px}#code[aria-pressed=false]{opacity:.45}
+#re:focus-visible,#code:focus-visible{outline:2px solid #ffd9a8;outline-offset:2px}
+</style></head><body class="code">
 <canvas id="c" role="img" aria-label="Кришталева ваза з 51 трояндою біля зимового вікна, намальовано ASCII-символами"></canvas>
 <p id="hint">Проведи, щоб повернути букет. Торкнись троянди, щоб наблизити.</p>
+<div id="panel" aria-hidden="true"><div id="lines"></div></div>
+<button id="code" aria-label="Показати код" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg></button>
 <button id="re" aria-label="Спочатку"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 3.5v5h5"/></svg></button>
-<script>
+<script id="src-shaders">
 // Усі шейдери сцени. Спершу малюється звичайна 3D-картинка, потім вона складається із символів.
 const HEAD=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;
@@ -222,260 +238,2080 @@ SH.blur=HEAD+`in vec2 uv;uniform sampler2D T;uniform vec2 d;out vec4 o;void main
 SH.tone=HEAD+NOISE+`in vec2 uv;uniform sampler2D T,G,G2;uniform float dis;out vec4 o;void main(){vec3 c=texture(T,uv).rgb+texture(G,uv).rgb*.42+texture(G2,uv).rgb*.42;vec2 q=uv-vec2(.5,.52);c*=1.-.75*dot(q,q)*1.35;c*=1.20;
  c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.10);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.05)),1);}`;
 SH.pick=HEAD+NOISE+`uniform sampler2D T,V,O;uniform vec2 grid;uniform int NG;out vec4 o;
-void main(){vec2 c=floor(gl_FragCoord.xy);vec4 p[6];float mx=0.,sum=0.;for(int j=0;j<6;j++)for(int i=0;i<4;i++){vec3 s=texture(T,(c+vec2((float(i)+.5)/4.,1.-(float(j)+.5)/6.))/grid).rgb;float l=dot(s,vec3(.42,.42,.20));p[j][i]=l;mx=max(mx,l);sum+=l;}
- float lv=pow(clamp(mx*1.12,0.,1.),.72);int last=int(texelFetch(O,ivec2(c),0).r*255.+.5),best=0;float be=1e9,k=lv*.98/(mx+1e-4);
- if(mx>.035)for(int g=0;g<NG;g++){float e=0.;for(int j=0;j<6;j++){vec4 d=p[j]*k-texelFetch(V,ivec2(j,g),0);e+=dot(d,d);}e+=h1(c+vec2(float(g)*17.3,float(g)*5.7))*(.25+.75*lv);if(g==last)e-=.16;if(e<be){be=e;best=g;}}
+void main(){vec2 c=floor(gl_FragCoord.xy);vec4 p[6];float mx=0.,sum=0.;for(int j=0;j<6;j++)for(int i=0;i<4;i++){vec3 s=texture(T,(c+vec2((float(i)+.5)/4.,1.-(float(j)+.5)/6.))/grid).rgb;float l=mix(dot(s,vec3(.42,.42,.20)),max(s.r,max(s.g,s.b)),.75);p[j][i]=l;mx=max(mx,l);sum+=l;}
+ float lv=pow(clamp(mx*1.05,0.,1.),.85);int last=int(texelFetch(O,ivec2(c),0).r*255.+.5),best=0;float be=1e9,k=lv*.87/(mx+1e-4);
+ if(mx>.035)for(int g=0;g<NG;g++){float e=0.;for(int j=0;j<6;j++){vec4 d=p[j]*k-texelFetch(V,ivec2(j,g),0);e+=dot(d,d);}e+=h1(c+vec2(float(g)*17.3,float(g)*5.7))*(.45+1.5*lv);if(g==last)e-=.16;if(e<be){be=e;best=g;}}
  o=vec4(float(best)/255.,0,0,1);}`;
-SH.final=HEAD+NOISE+`uniform sampler2D T,I,A;uniform vec2 cell,grid;uniform float H,dis,ink;out vec4 o;
-void main(){vec2 p=vec2(gl_FragCoord.x,H-gl_FragCoord.y);vec2 cf=floor(p/cell);ivec2 q=ivec2(p-cf*cell);vec2 fc=vec2(cf.x,grid.y-1.-cf.y);int g=int(texelFetch(I,ivec2(fc),0).r*255.+.5);
- float a=texelFetch(A,ivec2(g*int(cell.x)+q.x,q.y),0).r;vec2 uv=vec2(p.x/cell.x/grid.x,1.-p.y/cell.y/grid.y);vec3 s=texture(T,uv).rgb;
- vec3 m=vec3(0);for(int i=0;i<4;i++)m+=texture(T,(fc+.25+.5*vec2(i&1,i>>1))/grid).rgb;m*=.25;
- vec3 c=mix(s*.60,mix(s,m,.30)*1.24+.05*m*(1.-m),a);c=mix(s,c,ink);
- float on=1.;if(dis>0.){float r=h1(cf+3.)*.8+.2*(cf.y/grid.y);float d=dis*1.15-.06;on=1.-smoothstep(r-.06,r+.06,d);c*=on*(on<1.?1.3:1.);}o=vec4(c,1);}`;
+SH.final=HEAD+NOISE+`uniform sampler2D T,I,A,K;uniform vec2 cell,grid;uniform float H,rev,ink;out vec4 o;
+vec3 syn(float k){return k<.5?vec3(.62,.70,.86):k<1.5?vec3(1.,.42,.55):k<2.5?vec3(1.,.70,.32):k<3.5?vec3(.52,.86,.52):k<4.5?vec3(.45,.50,.62):vec3(.42,.78,1.);}
+void main(){vec2 p=vec2(gl_FragCoord.x,H-gl_FragCoord.y);vec2 cf=floor(p/cell);ivec2 q=ivec2(p-cf*cell);vec2 fc=vec2(cf.x,grid.y-1.-cf.y);
+ int g=int(texelFetch(I,ivec2(fc),0).r*255.+.5);vec4 k=texelFetch(K,ivec2(cf),0);int kg=int(k.r*255.+.5);
+ float a=texelFetch(A,ivec2(g*int(cell.x)+q.x,q.y),0).r,b=texelFetch(A,ivec2(kg*int(cell.x)+q.x,q.y),0).r;
+ vec2 uv=vec2(p.x/cell.x/grid.x,1.-p.y/cell.y/grid.y);vec3 s=texture(T,uv).rgb,m=vec3(0);for(int i=0;i<4;i++)m+=texture(T,(fc+.25+.5*vec2(i&1,i>>1))/grid).rgb;m*=.25;
+ float l=max(m.r,max(m.g,m.b));
+ vec3 v=mix(s,m,.25);v=v*(1.85-.68*l)+.05*v/(l+.05);vec3 c=mix(s*.37,min(v,vec3(1.15)),a);
+ vec3 cc=syn(k.g*255.);c+=mix(cc,m/(l+.02),.45)*b*.17*(1.-smoothstep(.05,.17,l)); // у темряві проступає сам код
+ c=mix(s,c,ink);
+ float d=length((cf+.5-grid*vec2(.5,.47))*vec2(1.,1.5))/length(grid*vec2(.5,.8)),th=d*.72+h1(cf+3.)*.28,on=smoothstep(th-.035,th+.035,rev*1.08-.04),fl=on*(1.-on)*4.;
+ vec3 w=cc*b*(.62+.25*h1(cf*.7+9.));c=mix(w,c,on)+fl*max(a,b)*vec3(1.,.55,.45)*.8;
+ o=vec4(c,1);}`;
 </script>
-<script>
+<script id="src-meshes">
 // Геометрія: троянда, листя, гілки, свічки, подарунки. Усе будується кодом.
-const V3={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
- cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]},mix:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
-const {sin,cos,PI,sqrt,abs,max,min,pow,hypot,floor}=Math;
-const sstep=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
-let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-const hash=(a,b=0)=>{const s=sin(a*127.1+b*311.7)*43758.5453;return s-floor(s)};
+const V3 = {
+  add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ],
+  norm: (a) => {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  },
+  mix: (a, b, t) => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t,
+  ],
+};
+const {
+  sin,
+  cos,
+  PI,
+  sqrt,
+  abs,
+  max,
+  min,
+  pow,
+  hypot,
+  floor,
+} = Math;
+const sstep = (a, b, x) => {
+  x = min(1, max(0, (x - a) / (b - a)));
+  return x * x * (3 - 2 * x);
+};
+let seed = 7;
+const rnd = () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+};
+const hash = (a, b = 0) => {
+  const s = sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return s - floor(s);
+};
 
 /* ---------- троянда ---------- */
-const ROSE={NP:27,SEP:5,ns:12,nu:14,NS:8};
-function buildRose(){
- const {NP,SEP,ns,nu,NS}=ROSE,np=NP+SEP,row=nu+1,per=(ns+1)*row,nv=np*per;
- const tex=new Float32Array(1024*4*Math.ceil(nv*2*NS/1024)),attr=new Float32Array(nv*4),idx=new Uint16Array(np*ns*nu*6);let w=0;
- for(let k=0;k<np;k++)for(let i=0;i<=ns;i++)for(let j=0;j<=nu;j++){const v=k*per+i*row+j,s=1-pow(1-i/ns,1.35);attr.set([s,2*j/nu-1,k<NP?k/(NP-1):-1,hash(k,3)],v*4);if(i<ns&&j<nu){const a=v,b=v+1,c=v+row,d=v+row+1;idx.set([a,b,c,b,d,c],w);w+=6}}
- const P=new Float32Array(nv*3),N=new Float32Array(nv*3);
- const dirs=[];for(let i=0;i<18;i++){const y=1-(i+.5)/18*.96,r=sqrt(1-y*y),a=i*2.39996;dirs.push([r*cos(a),y,r*sin(a)])}
- const GN=44,vox=new Uint8Array(GN**3),gi=(x,y,z)=>{const i=((x+1.1)/2.2*GN)|0,j=((y+.5)/2.2*GN)|0,k=((z+1.1)/2.2*GN)|0;return i<0||j<0||k<0||i>=GN||j>=GN||k>=GN?-1:(k*GN+j)*GN+i};
- for(let st=0;st<NS;st++){const op=st/(NS-1);
-  for(let k=0;k<np;k++){
-   if(k>=NP){ // чашолистки
-    const sp=sstep(.05,.55,op);for(let i=0;i<=ns;i++)for(let j=0;j<=nu;j++){const v=k*per+i*row+j,s=attr[v*4],u=attr[v*4+1],a=(k-NP)*2*PI/5+.3+u*.62*(1-s*s)*(1-.35*sp);
-     const r0=.185*sin(PI*pow(s*.84+.05,.72))+.015,h0=.60*s-.03,r1=.06+.52*s,h1=-.03-.05*s-.28*s*s,r=r0+(r1-r0)*sp,h=h0+(h1-h0)*sp;P.set([r*cos(a),h,r*sin(a)],v*3)}continue}
-   const q=k/(NP-1),A=1.42*pow(sstep(.10,1.02,q),1.15),ob=sstep(0,1,op*1.75-(1-q)*.75),len=(.80+.20*q)*(.66+.34*sstep(0,.8,op)),hw=q<.3?1.75-1.6*q:1.27-.62*(q-.3)/.7,ph0=k*2.39996+.25*sin(k*5.1),roll=sstep(.10,.60,q)*(1.30+.55*hash(k,1)),tilt=.10*(hash(k,2)-.5)*q;
-   // профіль уздовж пелюстки інтегруємо дрібним кроком
-   const M=96,R=new Float32Array(M+1),H=new Float32Array(M+1);R[0]=.012+.045*q;H[0]=0;
-   for(let i=1;i<=M;i++){const s=i/M,ac=(.30+.95*q)*pow(1-s,2)-.04-.12*s*(1-.6*q),base=1.05*pow(max(0,1-s/.38),1.4)*q,ao=A*(1.02-.38*s)+base*.55+roll*pow(sstep(.62,1,s),1.7)*1.15-.10*(1-q)*s,a=ac+(ao-ac)*ob;R[i]=max(.010,R[i-1]+sin(a)/M);H[i]=H[i-1]+cos(a)/M}
-   for(let i=0;i<=ns;i++)for(let j=0;j<=nu;j++){const v=k*per+i*row+j,s=attr[v*4],u=attr[v*4+1],au=abs(u);
-    const ed=1-.20*pow(au,3.2)-.02*sin(u*5+k*3)+.035*pow(1-au,2)*q,x=min(M-1e-3,s*ed*M),i0=x|0,f=x-i0;let r=(R[i0]+(R[i0+1]-R[i0])*f)*len*(1+.0025*k),h=(H[i0]+(H[i0+1]-H[i0])*f)*len;
-    const s3=s*s*s;h+=len*s3*(.030*sin(u*5.5+k*2.3)+.016*sin(u*12+k*5))*(.2+.8*q)*(.35+.65*ob)-len*.10*q*ob*s3*pow(au,2.4);r+=len*s3*(.05*pow(au,3)*q*ob+.012*sin(u*9+k));
-    const wd=hw*(1-.10*s*ob*q)*(1+.0*u),ph=ph0+u*wd;P.set([r*cos(ph),h+r*tilt*cos(ph-ph0),r*sin(ph)],v*3)}}
-  // нормалі
-  N.fill(0);for(let t=0;t<w;t+=3){const a=idx[t]*3,b=idx[t+1]*3,c=idx[t+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const o of [a,b,c]){N[o]+=x;N[o+1]+=y;N[o+2]+=z}}
-  vox.fill(0);for(let t=0;t<w;t+=3){const a=idx[t]*3,b=idx[t+1]*3,c=idx[t+2]*3;for(const [p,q,r] of [[.34,.33,.33],[.7,.15,.15],[.15,.7,.15],[.15,.15,.7]]){const g=gi(P[a]*p+P[b]*q+P[c]*r,P[a+1]*p+P[b+1]*q+P[c+1]*r,P[a+2]*p+P[b+2]*q+P[c+2]*r);if(g>=0)vox[g]=1}}
-  for(let v=0;v<nv;v++){const n=V3.norm([N[v*3],N[v*3+1],N[v*3+2]]),p=[P[v*3],P[v*3+1],P[v*3+2]],t1=V3.norm(V3.cross(abs(n[1])<.9?[0,1,0]:[1,0,0],n)),t2=V3.cross(n,t1),ao=[0,0];
-   for(let sd=0;sd<2;sd++){const g=sd?-1:1;let s=0,W=0;for(const d of dirs){const y=d[1]*g,x0=n[0]*y+t1[0]*d[0]+t2[0]*d[2],y0=n[1]*y+t1[1]*d[0]+t2[1]*d[2],z0=n[2]*y+t1[2]*d[0]+t2[2]*d[2];let o=1;for(let e=.085,m=0;m<8;m++,e*=1.27){const c=gi(p[0]+x0*e,p[1]+y0*e,p[2]+z0*e);if(c>=0&&vox[c]){o=min(1,e*1.15);break}}const wt=(.35+d[1])*(1+.5*max(0,y0));s+=o*wt;W+=wt}ao[sd]=pow(s/W,1.25)}
-   tex.set([...p,ao[0],...n,ao[1]],(st*nv+v)*8)}
- }
- return{nv,tex,attr,idx,th:tex.length/4096}}
+const ROSE = { NP: 27, SEP: 5, ns: 12, nu: 14, NS: 8 };
+function buildRose() {
+  const { NP, SEP, ns, nu, NS } = ROSE,
+    np = NP + SEP,
+    row = nu + 1,
+    per = (ns + 1) * row,
+    nv = np * per;
+  const tex = new Float32Array(
+      1024 * 4 * Math.ceil((nv * 2 * NS) / 1024),
+    ),
+    attr = new Float32Array(nv * 4),
+    idx = new Uint16Array(np * ns * nu * 6);
+  let w = 0;
+  for (let k = 0; k < np; k++)
+    for (let i = 0; i <= ns; i++)
+      for (let j = 0; j <= nu; j++) {
+        const v = k * per + i * row + j,
+          s = 1 - pow(1 - i / ns, 1.35);
+        attr.set(
+          [
+            s,
+            (2 * j) / nu - 1,
+            k < NP ? k / (NP - 1) : -1,
+            hash(k, 3),
+          ],
+          v * 4,
+        );
+        if (i < ns && j < nu) {
+          const a = v,
+            b = v + 1,
+            c = v + row,
+            d = v + row + 1;
+          idx.set([a, b, c, b, d, c], w);
+          w += 6;
+        }
+      }
+  const P = new Float32Array(nv * 3),
+    N = new Float32Array(nv * 3);
+  const dirs = [];
+  for (let i = 0; i < 18; i++) {
+    const y = 1 - ((i + 0.5) / 18) * 0.96,
+      r = sqrt(1 - y * y),
+      a = i * 2.39996;
+    dirs.push([r * cos(a), y, r * sin(a)]);
+  }
+  const GN = 44,
+    vox = new Uint8Array(GN ** 3),
+    gi = (x, y, z) => {
+      const i = (((x + 1.1) / 2.2) * GN) | 0,
+        j = (((y + 0.5) / 2.2) * GN) | 0,
+        k = (((z + 1.1) / 2.2) * GN) | 0;
+      return i < 0 ||
+        j < 0 ||
+        k < 0 ||
+        i >= GN ||
+        j >= GN ||
+        k >= GN
+        ? -1
+        : (k * GN + j) * GN + i;
+    };
+  for (let st = 0; st < NS; st++) {
+    const op = st / (NS - 1);
+    for (let k = 0; k < np; k++) {
+      if (k >= NP) {
+        // чашолистки
+        const sp = sstep(0.05, 0.55, op);
+        for (let i = 0; i <= ns; i++)
+          for (let j = 0; j <= nu; j++) {
+            const v = k * per + i * row + j,
+              s = attr[v * 4],
+              u = attr[v * 4 + 1],
+              a =
+                ((k - NP) * 2 * PI) / 5 +
+                0.3 +
+                u * 0.62 * (1 - s * s) * (1 - 0.35 * sp);
+            const r0 =
+                0.185 *
+                  sin(PI * pow(s * 0.84 + 0.05, 0.72)) +
+                0.015,
+              h0 = 0.6 * s - 0.03,
+              r1 = 0.06 + 0.52 * s,
+              h1 = -0.03 - 0.05 * s - 0.28 * s * s,
+              r = r0 + (r1 - r0) * sp,
+              h = h0 + (h1 - h0) * sp;
+            P.set([r * cos(a), h, r * sin(a)], v * 3);
+          }
+        continue;
+      }
+      const q = k / (NP - 1),
+        A = 1.42 * pow(sstep(0.1, 1.02, q), 1.15),
+        ob = sstep(0, 1, op * 1.75 - (1 - q) * 0.75),
+        len =
+          (0.8 + 0.2 * q) *
+          (0.66 + 0.34 * sstep(0, 0.8, op)),
+        hw =
+          q < 0.3
+            ? 1.75 - 1.6 * q
+            : 1.27 - (0.62 * (q - 0.3)) / 0.7,
+        ph0 = k * 2.39996 + 0.25 * sin(k * 5.1),
+        roll =
+          sstep(0.1, 0.6, q) * (1.3 + 0.55 * hash(k, 1)),
+        tilt = 0.1 * (hash(k, 2) - 0.5) * q;
+      // профіль уздовж пелюстки інтегруємо дрібним кроком
+      const M = 96,
+        R = new Float32Array(M + 1),
+        H = new Float32Array(M + 1);
+      R[0] = 0.012 + 0.045 * q;
+      H[0] = 0;
+      for (let i = 1; i <= M; i++) {
+        const s = i / M,
+          ac =
+            (0.3 + 0.95 * q) * pow(1 - s, 2) -
+            0.04 -
+            0.12 * s * (1 - 0.6 * q),
+          base =
+            1.05 * pow(max(0, 1 - s / 0.38), 1.4) * q,
+          ao =
+            A * (1.02 - 0.38 * s) +
+            base * 0.55 +
+            roll * pow(sstep(0.62, 1, s), 1.7) * 1.15 -
+            0.1 * (1 - q) * s,
+          a = ac + (ao - ac) * ob;
+        R[i] = max(0.01, R[i - 1] + sin(a) / M);
+        H[i] = H[i - 1] + cos(a) / M;
+      }
+      for (let i = 0; i <= ns; i++)
+        for (let j = 0; j <= nu; j++) {
+          const v = k * per + i * row + j,
+            s = attr[v * 4],
+            u = attr[v * 4 + 1],
+            au = abs(u);
+          const ed =
+              1 -
+              0.2 * pow(au, 3.2) -
+              0.02 * sin(u * 5 + k * 3) +
+              0.035 * pow(1 - au, 2) * q,
+            x = min(M - 1e-3, s * ed * M),
+            i0 = x | 0,
+            f = x - i0;
+          let r =
+              (R[i0] + (R[i0 + 1] - R[i0]) * f) *
+              len *
+              (1 + 0.0025 * k),
+            h = (H[i0] + (H[i0 + 1] - H[i0]) * f) * len;
+          const s3 = s * s * s;
+          h +=
+            len *
+              s3 *
+              (0.03 * sin(u * 5.5 + k * 2.3) +
+                0.016 * sin(u * 12 + k * 5)) *
+              (0.2 + 0.8 * q) *
+              (0.35 + 0.65 * ob) -
+            len * 0.1 * q * ob * s3 * pow(au, 2.4);
+          r +=
+            len *
+            s3 *
+            (0.05 * pow(au, 3) * q * ob +
+              0.012 * sin(u * 9 + k));
+          const wd =
+              hw * (1 - 0.1 * s * ob * q) * (1 + 0.0 * u),
+            ph = ph0 + u * wd;
+          P.set(
+            [
+              r * cos(ph),
+              h + r * tilt * cos(ph - ph0),
+              r * sin(ph),
+            ],
+            v * 3,
+          );
+        }
+    }
+    // нормалі
+    N.fill(0);
+    for (let t = 0; t < w; t += 3) {
+      const a = idx[t] * 3,
+        b = idx[t + 1] * 3,
+        c = idx[t + 2] * 3,
+        ux = P[b] - P[a],
+        uy = P[b + 1] - P[a + 1],
+        uz = P[b + 2] - P[a + 2],
+        vx = P[c] - P[a],
+        vy = P[c + 1] - P[a + 1],
+        vz = P[c + 2] - P[a + 2],
+        x = uy * vz - uz * vy,
+        y = uz * vx - ux * vz,
+        z = ux * vy - uy * vx;
+      for (const o of [a, b, c]) {
+        N[o] += x;
+        N[o + 1] += y;
+        N[o + 2] += z;
+      }
+    }
+    vox.fill(0);
+    for (let t = 0; t < w; t += 3) {
+      const a = idx[t] * 3,
+        b = idx[t + 1] * 3,
+        c = idx[t + 2] * 3;
+      for (const [p, q, r] of [
+        [0.34, 0.33, 0.33],
+        [0.7, 0.15, 0.15],
+        [0.15, 0.7, 0.15],
+        [0.15, 0.15, 0.7],
+      ]) {
+        const g = gi(
+          P[a] * p + P[b] * q + P[c] * r,
+          P[a + 1] * p + P[b + 1] * q + P[c + 1] * r,
+          P[a + 2] * p + P[b + 2] * q + P[c + 2] * r,
+        );
+        if (g >= 0) vox[g] = 1;
+      }
+    }
+    for (let v = 0; v < nv; v++) {
+      const n = V3.norm([
+          N[v * 3],
+          N[v * 3 + 1],
+          N[v * 3 + 2],
+        ]),
+        p = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]],
+        t1 = V3.norm(
+          V3.cross(
+            abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0],
+            n,
+          ),
+        ),
+        t2 = V3.cross(n, t1),
+        ao = [0, 0];
+      for (let sd = 0; sd < 2; sd++) {
+        const g = sd ? -1 : 1;
+        let s = 0,
+          W = 0;
+        for (const d of dirs) {
+          const y = d[1] * g,
+            x0 = n[0] * y + t1[0] * d[0] + t2[0] * d[2],
+            y0 = n[1] * y + t1[1] * d[0] + t2[1] * d[2],
+            z0 = n[2] * y + t1[2] * d[0] + t2[2] * d[2];
+          let o = 1;
+          for (
+            let e = 0.085, m = 0;
+            m < 8;
+            m++, e *= 1.27
+          ) {
+            const c = gi(
+              p[0] + x0 * e,
+              p[1] + y0 * e,
+              p[2] + z0 * e,
+            );
+            if (c >= 0 && vox[c]) {
+              o = min(1, e * 1.15);
+              break;
+            }
+          }
+          const wt =
+            (0.35 + d[1]) * (1 + 0.5 * max(0, y0));
+          s += o * wt;
+          W += wt;
+        }
+        ao[sd] = pow(s / W, 1.25);
+      }
+      tex.set(
+        [...p, ao[0], ...n, ao[1]],
+        (st * nv + v) * 8,
+      );
+    }
+  }
+  return { nv, tex, attr, idx, th: tex.length / 4096 };
+}
 
 /* ---------- загальний будівник сітки: 11 чисел на вершину ---------- */
-class Mesh{constructor(){this.v=[];this.i=[]}
- vert(p,n,c,em=0,gl=0){this.v.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],em,gl);return this.v.length/11-1}
- grid(nu,nv,f){const b=this.v.length/11,P=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++)P.push(f(i/nu,j/nv));
-  const at=(i,j)=>P[max(0,min(nv,j))*(nu+1)+max(0,min(nu,i))].p;
-  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const o=P[j*(nu+1)+i],n=o.n||V3.norm(V3.cross(V3.sub(at(i+1,j),at(i-1,j)),V3.sub(at(i,j+1),at(i,j-1))));this.vert(o.p,n,o.c,o.em||0,o.gl||0)}
-  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=b+j*(nu+1)+i;this.i.push(a,a+1,a+nu+1,a+1,a+nu+2,a+nu+1)}}
- lathe(o,pr,c,sg=28,f){this.grid(sg,pr.length-1,(u,v)=>{const [r,y,cc,em,gl]=pr[Math.round(v*(pr.length-1))],a=-u*2*PI;return{p:[o[0]+r*cos(a),o[1]+y,o[2]+r*sin(a)],c:cc||c,em:em||0,gl:gl||0}})}
- tube(pts,r,c,gl=0,sg=6,em=0){this.grid(sg,pts.length-1,(u,v)=>{const i=Math.round(v*(pts.length-1)),d=V3.norm(V3.sub(pts[min(pts.length-1,i+1)],pts[max(0,i-1)])),x=V3.norm(V3.cross(d,[.13,.1,1])),y=V3.cross(d,x),a=u*2*PI,n=V3.add(V3.mul(x,cos(a)),V3.mul(y,sin(a))),R=typeof r==='function'?r(v):r;return{p:V3.add(pts[i],V3.mul(n,R)),n,c:typeof c==='function'?c(v,i):c,gl,em}})}
- ball(o,r,c,gl=0,em=0,a=12,b=8){this.grid(a,b,(u,v)=>{const t=v*PI,p=-u*2*PI,n=[sin(t)*cos(p),cos(t),sin(t)*sin(p)];return{p:V3.add(o,V3.mul(n,r)),n,c,gl,em}})}
- leaf(o,d,up,len,c,wd=.36){d=V3.norm(d);const n=V3.norm(V3.cross(d,up)),f=V3.cross(n,d);this.grid(8,10,(u,s)=>{const q=u*2-1,a=abs(q),w=wd*len*pow(sin(PI*pow(s,.74)*.992),.85)*(1-.10*((s*9)%1)*a),vn=(a<.08?1:0)*.9+.25*(((s*7-a*1.7)%1+1)%1<.2?1:0);
-   const p=V3.add(V3.add(o,V3.mul(d,len*s)),V3.add(V3.mul(n,q*w),V3.add(V3.mul(f,a*w*.45+.05*len*sin(s*5+q*3)),[0,-.30*len*s*s,0])));return{p,c:V3.mul(c,.72+vn+.25*s),gl:.24}})}
- box(c,h,ry,f){const cs=cos(ry),sn=sin(ry),R=p=>[c[0]+p[0]*cs+p[2]*sn,c[1]+p[1],c[2]-p[0]*sn+p[2]*cs];for(const [n,u,v] of [[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]],[[1,0,0],[0,0,-1],[0,1,0]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,-1]]]){const N=[n[0]*cs+n[2]*sn,n[1],-n[0]*sn+n[2]*cs];
-   this.grid(26,20,(a,b)=>{const p=[0,1,2].map(i=>(n[i]+u[i]*(a*2-1)+v[i]*(b*2-1))*h[i]);const m=f(a*2-1,b*2-1,n[1]>0);return{p:R(p),n:N,c:m.c,gl:m.gl}})}}
+class Mesh {
+  constructor() {
+    this.v = [];
+    this.i = [];
+  }
+  vert(p, n, c, em = 0, gl = 0) {
+    this.v.push(
+      p[0],
+      p[1],
+      p[2],
+      n[0],
+      n[1],
+      n[2],
+      c[0],
+      c[1],
+      c[2],
+      em,
+      gl,
+    );
+    return this.v.length / 11 - 1;
+  }
+  grid(nu, nv, f) {
+    const b = this.v.length / 11,
+      P = [];
+    for (let j = 0; j <= nv; j++)
+      for (let i = 0; i <= nu; i++)
+        P.push(f(i / nu, j / nv));
+    const at = (i, j) =>
+      P[
+        max(0, min(nv, j)) * (nu + 1) + max(0, min(nu, i))
+      ].p;
+    for (let j = 0; j <= nv; j++)
+      for (let i = 0; i <= nu; i++) {
+        const o = P[j * (nu + 1) + i],
+          n =
+            o.n ||
+            V3.norm(
+              V3.cross(
+                V3.sub(at(i + 1, j), at(i - 1, j)),
+                V3.sub(at(i, j + 1), at(i, j - 1)),
+              ),
+            );
+        this.vert(o.p, n, o.c, o.em || 0, o.gl || 0);
+      }
+    for (let j = 0; j < nv; j++)
+      for (let i = 0; i < nu; i++) {
+        const a = b + j * (nu + 1) + i;
+        this.i.push(
+          a,
+          a + 1,
+          a + nu + 1,
+          a + 1,
+          a + nu + 2,
+          a + nu + 1,
+        );
+      }
+  }
+  lathe(o, pr, c, sg = 28, f) {
+    this.grid(sg, pr.length - 1, (u, v) => {
+      const [r, y, cc, em, gl] =
+          pr[Math.round(v * (pr.length - 1))],
+        a = -u * 2 * PI;
+      return {
+        p: [
+          o[0] + r * cos(a),
+          o[1] + y,
+          o[2] + r * sin(a),
+        ],
+        c: cc || c,
+        em: em || 0,
+        gl: gl || 0,
+      };
+    });
+  }
+  tube(pts, r, c, gl = 0, sg = 6, em = 0) {
+    this.grid(sg, pts.length - 1, (u, v) => {
+      const i = Math.round(v * (pts.length - 1)),
+        d = V3.norm(
+          V3.sub(
+            pts[min(pts.length - 1, i + 1)],
+            pts[max(0, i - 1)],
+          ),
+        ),
+        x = V3.norm(V3.cross(d, [0.13, 0.1, 1])),
+        y = V3.cross(d, x),
+        a = u * 2 * PI,
+        n = V3.add(V3.mul(x, cos(a)), V3.mul(y, sin(a))),
+        R = typeof r === "function" ? r(v) : r;
+      return {
+        p: V3.add(pts[i], V3.mul(n, R)),
+        n,
+        c: typeof c === "function" ? c(v, i) : c,
+        gl,
+        em,
+      };
+    });
+  }
+  ball(o, r, c, gl = 0, em = 0, a = 12, b = 8) {
+    this.grid(a, b, (u, v) => {
+      const t = v * PI,
+        p = -u * 2 * PI,
+        n = [sin(t) * cos(p), cos(t), sin(t) * sin(p)];
+      return { p: V3.add(o, V3.mul(n, r)), n, c, gl, em };
+    });
+  }
+  leaf(o, d, up, len, c, wd = 0.36) {
+    d = V3.norm(d);
+    const n = V3.norm(V3.cross(d, up)),
+      f = V3.cross(n, d);
+    this.grid(8, 10, (u, s) => {
+      const q = u * 2 - 1,
+        a = abs(q),
+        w =
+          wd *
+          len *
+          pow(sin(PI * pow(s, 0.74) * 0.992), 0.85) *
+          (1 - 0.1 * ((s * 9) % 1) * a),
+        vn =
+          (a < 0.08 ? 1 : 0) * 0.9 +
+          0.25 *
+            ((((s * 7 - a * 1.7) % 1) + 1) % 1 < 0.2
+              ? 1
+              : 0);
+      const p = V3.add(
+        V3.add(o, V3.mul(d, len * s)),
+        V3.add(
+          V3.mul(n, q * w),
+          V3.add(
+            V3.mul(
+              f,
+              a * w * 0.45 +
+                0.05 * len * sin(s * 5 + q * 3),
+            ),
+            [0, -0.3 * len * s * s, 0],
+          ),
+        ),
+      );
+      return {
+        p,
+        c: V3.mul(c, 0.72 + vn + 0.25 * s),
+        gl: 0.24,
+      };
+    });
+  }
+  box(c, h, ry, f) {
+    const cs = cos(ry),
+      sn = sin(ry),
+      R = (p) => [
+        c[0] + p[0] * cs + p[2] * sn,
+        c[1] + p[1],
+        c[2] - p[0] * sn + p[2] * cs,
+      ];
+    for (const [n, u, v] of [
+      [
+        [0, 0, 1],
+        [1, 0, 0],
+        [0, 1, 0],
+      ],
+      [
+        [0, 0, -1],
+        [-1, 0, 0],
+        [0, 1, 0],
+      ],
+      [
+        [1, 0, 0],
+        [0, 0, -1],
+        [0, 1, 0],
+      ],
+      [
+        [-1, 0, 0],
+        [0, 0, 1],
+        [0, 1, 0],
+      ],
+      [
+        [0, 1, 0],
+        [1, 0, 0],
+        [0, 0, -1],
+      ],
+    ]) {
+      const N = [
+        n[0] * cs + n[2] * sn,
+        n[1],
+        -n[0] * sn + n[2] * cs,
+      ];
+      this.grid(26, 20, (a, b) => {
+        const p = [0, 1, 2].map(
+          (i) =>
+            (n[i] +
+              u[i] * (a * 2 - 1) +
+              v[i] * (b * 2 - 1)) *
+            h[i],
+        );
+        const m = f(a * 2 - 1, b * 2 - 1, n[1] > 0);
+        return { p: R(p), n: N, c: m.c, gl: m.gl };
+      });
+    }
+  }
 }
-const domeDir=k=>{const y=1-1.42*(k+.5)/51,q=sqrt(1-y*y),a=k*2.39996+.55;return[q*cos(a),y,q*sin(a)]};
-const BC=[0,1.70,0],DR=.80,VR=h=>.150+.125*sin(PI*pow(min(1,max(0,h)),.80)*.93)+.085*sstep(.78,1.02,h);
-const domePos=(k,R=DR)=>{const d=domeDir(k);return[BC[0]+d[0]*R,BC[1]+d[1]*R*.90,BC[2]+d[2]*R]};
-
-function buildBouquet(){const m=new Mesh();
- for(let k=0;k<51;k++){const d=domeDir(k),e=domePos(k,DR-.04),nk=[d[0]*.12,.99,d[2]*.12],lo=[-d[0]*.19,.07+.06*hash(k,4),-d[2]*.19],P=[];for(let i=0;i<=7;i++)P.push(V3.mix(lo,nk,i/7));for(let i=1;i<=6;i++){const q=i/6;P.push(V3.add(V3.mix(nk,e,q),[-d[0]*.13*sin(PI*q),0,-d[2]*.13*sin(PI*q)]))}
-  const g=.6+.7*hash(k,9);m.tube(P,.0115,[.10*g,.30*g,.09*g],.3,5)}
- // темна серцевина, щоб між квітами була глибина
- m.grid(26,16,(u,v)=>{const t=v*PI*.86,a=-u*2*PI,n=[sin(t)*cos(a),cos(t),sin(t)*sin(a)];return{p:[BC[0]+n[0]*.52,BC[1]+n[1]*.47,BC[2]+n[2]*.52],n,c:[.02,.055,.025]}});
- for(let k=0;k<26;k++){const a=k*2*PI/26+.1*hash(k,1),d=[cos(a),-.30-.45*hash(k,2),sin(a)],g=.75+.5*hash(k,5);m.leaf([d[0]*.40,1.30-.09*(k%3),d[2]*.40],d,[0,1,0],.42+.10*hash(k,3),[.055*g,.22*g,.075*g])}
- for(let k=0;k<44;k++){const d=domeDir((k*17+5)%51),s=V3.norm(V3.cross(d,[0,1,.02])),u=V3.cross(s,d),a=1.1+k*1.9,g=V3.add(V3.mul(s,cos(a)),V3.mul(u,sin(a))),h=.8+.5*hash(k,6);m.leaf(domePos((k*17+5)%51,DR-.03),V3.add(g,V3.mul(d,.62)),d,.27,[.06*h,.23*h,.08*h])}
- // густе листя під квітами
- for(let k=0;k<96;k++){const y=1-1.62*(k+.5)/96,q=sqrt(1-y*y),a=k*2.39996+.9,d=[q*cos(a),y,q*sin(a)],s=V3.norm(V3.cross(d,[0,1,.02])),u=V3.cross(s,d),b=k*2.1,g=V3.add(V3.mul(s,cos(b)),V3.mul(u,sin(b))),h=.8+.6*hash(k,16);m.leaf([d[0]*.56,BC[1]+d[1]*.52,d[2]*.56],V3.add(g,V3.mul(d,.42)),d,.33,[.065*h,.25*h,.085*h],.44)}
- // гіпсофіла
- for(let k=0;k<260;k++){const y=1-1.5*(k+.5)/260,q=sqrt(1-y*y),a=k*2.39996+2.1,d=[q*cos(a),y,q*sin(a)];let near=-1;for(let r=0;r<51;r++)near=max(near,V3.dot(d,domeDir(r)));if(near>.9665)continue;const b=[d[0]*.72,BC[1]+d[1]*.66,d[2]*.72],R=.95+.09*hash(k,7),c=[d[0]*R,BC[1]+d[1]*R*.92,d[2]*R];
-  for(let j=0;j<6;j++){const o=[(hash(k,j+20)-.5)*.11,(hash(k,j+30)-.5)*.11,(hash(k,j+40)-.5)*.11],e=V3.add(c,o);m.tube([b,V3.mix(b,c,.7),e],.0028,[.16,.30,.14],0,3);m.ball(e,.009+.006*hash(k,j+50),[.62,.60,.60],.1,.02,6,4)}}
- return m}
-
-function buildRoom(L){const m=new Mesh();
- // гірлянда з хвої
- const sw=(a,b,s,n)=>{const P=[];for(let i=0;i<=n;i++){const t=i/n,p=V3.mix(a,b,t);p[1]-=s*4*t*(1-t);P.push(p)}return P};
- const runs=[sw([-1.24,3.42,-1.0],[-.42,3.92,-1.0],.10,40),sw([-.42,3.92,-1.0],[.42,3.92,-1.0],.16,34),sw([.42,3.92,-1.0],[1.24,3.42,-1.0],.10,40),sw([-1.24,3.42,-1.0],[-1.30,2.35,-1.0],0,34),sw([1.24,3.42,-1.0],[1.30,2.35,-1.0],0,34)];
- runs.forEach((P,r)=>{for(let i=0;i<P.length-1;i++){const t=V3.norm(V3.sub(P[i+1],P[i])),tp=r>2?1-.55*i/P.length:1;for(let k=0;k<26;k++){const o=V3.mix(P[i],P[i+1],rnd()),a=rnd()*2*PI,l=(.085+.075*rnd())*tp,d=V3.norm([t[0]*.75*(rnd()<.5?-1:1)+cos(a),t[1]*.75+sin(a),.9*rnd()]),s=V3.mul(V3.norm(V3.cross(d,[0,0,1])),.0075),e=V3.add(o,V3.mul(d,l)),g=.55+.8*rnd(),fr=rnd()<.22?1:0,n=V3.norm([d[0]*.4,d[1]*.4+.3,1]);
-    const c=[.030*g,.15*g,.075*g],c2=fr?[.55,.68,.80]:[.09*g,.30*g,.15*g],b=m.vert(V3.add(o,s),n,c),b2=m.vert(V3.sub(o,s),n,c),b3=m.vert(e,n,c2);m.i.push(b,b2,b3)}
-   if(i%3===1)L.push([P[i][0]+(rnd()-.5)*.10,P[i][1]+(rnd()-.5)*.10,-.93,.20,1.35,.66,.22,rnd()])}});
- const gold=[.80,.48,.14],red=[.62,.02,.05],pearl=[.80,.74,.72];
- [[-1.20,3.30,.085,gold],[-.86,3.55,.068,red],[-.42,3.76,.080,pearl],[0,3.62,.095,red],[.42,3.76,.080,gold],[.86,3.55,.068,pearl],[1.20,3.30,.085,red],[-1.28,2.72,.060,red],[1.28,2.72,.060,gold]].forEach(([x,y,r,c])=>{m.ball([x,y,-.90],r,c,.95,0,18,12);m.ball([x,y+r,-.90],.016,gold,.8);});
- // завіса з вогників
- for(let i=0;i<11;i++){const x=-.98+i*.196,top=2.96+sqrt(max(0,1.03*1.03-x*x)),n=6+floor(hash(i,1)*8),P=[];for(let j=0;j<=n;j++){const y=top-.08-j*.19-.05*hash(i,j);P.push([x+.012*sin(j*2+i),y,-1.02]);if(j)L.push([x+.012*sin(j*2+i),y,-1.0,.135,1.15,.62,.26,hash(i,j+9)])}m.tube(P,.0022,[.16,.13,.12],0,3)}
- // свічки на латунній таці
- const br=[.72,.42,.14];m.lathe([-.98,0,.10],[[0,.012,br,0,.8],[.29,.012,br,0,.8],[.31,.020,br,0,.9],[.325,.040,br,0,.9],[.315,.040,br,0,.9]],br,40);
- for(const c of CANDLES){const [x,z,r,h]=c,wx=[.92,.74,.54],P=[];for(let i=0;i<=12;i++){const t=i/12;P.push([r*(1+.02*sin(i*2.1)),.015+h*t,V3.mix([.62,.40,.27],wx,t),.01+.15*pow(t,3.2),.2])}P.push([r*.93,h+.022,[1,.72,.40],.26,.2],[r*.75,h+.006,[1,.70,.36],.32,.2],[0,h-.004,[1,.74,.40],.42,.2]);m.lathe([x,0,z],P,wx,26);m.tube([[x,h-.01,z],[x+.004,h+.05,z]],.006,[.03,.02,.02],0,5);
-  for(let d=0;d<4;d++){const a=hash(d,x*9)*6.28,l=h*(.15+.35*hash(d,x*5));m.tube([[x+cos(a)*r,h+.012,z+sin(a)*r],[x+cos(a)*r*1.05,h-l*.5,z+sin(a)*r*1.05],[x+cos(a)*r*1.05,h-l,z+sin(a)*r*1.05]],v=>.008+.007*v,wx,.3,6,.05)}}
- // подарунки
- const rib=[.66,.02,.055],rib2=[.85,.52,.16];
- m.box([.98,.19,.02],[.27,.19,.23],-.42,(a,b,top)=>{const r=abs(a)<.13||(top&&abs(b)<.15),s=((a*3+b*2+9)%1)<.12;return{c:r?rib:s?[.80,.55,.24]:[.74,.62,.47],gl:r?.7:.2}});
- m.box([1.0,.505,.0],[.165,.12,.15],.25,(a,b,top)=>{const r=abs(a)<.15||(top&&abs(b)<.16),s=hypot(((a*2.5+9)%1)-.5,((b*2.5+9)%1)-.5)<.16;return{c:r?rib2:s?[.60,.52,.60]:[.025,.10,.24],gl:r?.85:.35}});
- const bow=(o,s,c)=>{for(const g of [-1,1])for(const [ti,sc] of [[.35,1],[-.15,.8]])m.grid(20,5,(u,v)=>{const a=u*2*PI,q=(1-cos(a))/2,w=(v-.5)*s*.62*(.35+q);return{p:[o[0]+g*q*s*1.15*sc,o[1]+s*(.05+sin(a)*.34*pow(q,.6)+q*ti*.55),o[2]+w+q*.06*s],c:V3.mul(c,.75+.5*(v>.1&&v<.9?.5:1)),gl:.75}});
-  for(const g of [-1,1])m.grid(3,9,(u,v)=>({p:[o[0]+g*(.1+.95*v)*s+(u-.5)*s*.34,o[1]+.03*s+.16*s*sin(v*4)*(1-v),o[2]+s*(.25+.75*v)],c,gl:.75}));m.ball([o[0],o[1]+s*.10,o[2]+s*.05],s*.17,c,.8)};
- bow([1.0,.625,.0],.17,rib2);
- // троянда на рушнику: стебло й листя
- const st=[];for(let i=0;i<=12;i++){const t=i/12;st.push([.34-.98*t,.055-.030*t+.03*sin(t*3.1),.82-.16*t+.05*sin(t*4)])}m.tube(st,.013,[.12,.32,.10],.35,7);
- for(const [i,dx,dz] of [[4,-.6,.75],[6,-.6,-.8],[8,-.7,.6]])m.leaf(st[i],[dx,.22,dz],[0,1,0],.25,[.06,.25,.08]);
- // пелюстки на столі
- for(let k=0;k<17;k++){let x,z;do{x=(rnd()*2-1)*1.25;z=.25+rnd()*.85}while(hypot(x,z)<.36||(x<-.6&&z<.45)||(x>.62&&z<.38));petal(m,[x,.012,z],rnd()*6.28,.050+.022*rnd(),.9+.3*rnd())}
- return m}
-function petal(m,o,a,s,g,ti=0){m.grid(6,6,(u,v)=>{const x=u*2-1,t=v,w=sin(PI*pow(t,.62)*.96)*(1-.15*t),X=x*w*s*.95,Z=(t-.5)*s*2,Y=s*(.42*x*x*w+.30*pow(abs(t-.45),2)*2)+.004,c=cos(a),n=sin(a),y2=Y*cos(ti)-Z*sin(ti),z2=Y*sin(ti)+Z*cos(ti);return{p:[o[0]+X*c+z2*n,o[1]+y2,o[2]-X*n+z2*c],c:V3.mul([.72,.015,.035],g*(.55+.6*t)),gl:.22}})}
-const CANDLES=[[-1.02,-.08,.088,.66],[-.82,.16,.076,.42],[-1.14,.22,.070,.27]];
-
-function buildTable(){const m=new Mesh();const w=(a)=>a;
- const Y=0,Z0=-1.12,Z1=1.14;const q=(p,n,c)=>{const b=m.v.length/11;p.forEach(x=>m.vert(x,n,c));m.i.push(b,b+1,b+2,b,b+2,b+3)};
- q([[-4,Y,Z0],[-4,Y,Z1],[4,Y,Z1],[4,Y,Z0]],[0,1,0],[0,0,0]);q([[-4,Y,Z1],[-4,-.10,Z1],[4,-.10,Z1],[4,Y,Z1]],V3.norm([0,.35,1]),[0,0,0]);q([[-4,-.10,Z1-.05],[-4,-1.6,Z1-.05],[4,-1.6,Z1-.05],[4,-.10,Z1-.05]],[0,-.25,.6],[0,0,0]);
- q([[-.66,.006,Z0+.04],[-.66,.006,Z1],[.66,.006,Z1],[.66,.006,Z0+.04]],[0,1,0],[1,0,0]);
- m.grid(60,10,(u,v)=>{const x=(u*2-1)*.66,y=.006-v*.78,k=v*(.35+.65*v),f=.030*sin(x*17+.6)*k+.014*sin(x*31)*k;const dx=(.030*17*cos(x*17+.6)+.014*31*cos(x*31))*k;return{p:[x*(1-.0*v),y,Z1+.012+f+.012*v],n:V3.norm([-dx,.10,1]),c:[1,1,0]}});return m}
-function buildVase(){const m=new Mesh(),n=40;m.grid(72,n,(u,v)=>{const a=-u*2*PI,r=VR(v),e=.004,dr=(VR(min(1,v+e))-VR(max(0,v-e)))/(min(1,v+e)-max(0,v-e));return{p:[r*cos(a),v*1.02,r*sin(a)],n:V3.norm([cos(a),-dr,sin(a)]),c:[0,0,0]}});return m}
-</script>
-<script>
-{
-const CH=" .,:;'`-_=+*/\\|()<>[]{}!?ilcrjtfvxzosnuaeXYZLCJ7T1O0UQ%#&8BMW@";
-const cv=document.getElementById('c'),hint=document.getElementById('hint'),DBG=self.__dbg||{};
-const fail=m=>{hint.textContent=m;hint.style.opacity=1};
-const gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,powerPreference:'high-performance'});
-const main=()=>{
- let HDR,U={},PR={},tx={},fb={},va={},GC,GR,cw,ch,SW,SH_,tier=0,lights,nL,snowN,moteN,rose,cnt={};
- const TIERS=[[4,6],[3,4],[2,3]];
- const prog=(n,vs,fs)=>{const p=gl.createProgram();for(const [k,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(n+': '+gl.getShaderInfoLog(x));gl.attachShader(p,x)}
-  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw Error(n+': '+gl.getProgramInfoLog(p));PR[n]=p;const u=U[n]={},c=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<c;i++){const a=gl.getActiveUniform(p,i);u[a.name]=[gl.getUniformLocation(p,a.name),a.type]}};
- let cur;const use=(n,o={})=>{cur=n;gl.useProgram(PR[n]);set(o)};
- const set=o=>{for(const k in o){const u=U[cur][k];if(!u)continue;const [l,t]=u,v=o[k];
-  if(t===gl.FLOAT)gl.uniform1f(l,v);else if(t===gl.FLOAT_VEC2)gl.uniform2fv(l,v);else if(t===gl.FLOAT_VEC3)gl.uniform3fv(l,v);else if(t===gl.FLOAT_VEC4)gl.uniform4fv(l,v);else if(t===gl.FLOAT_MAT3)gl.uniformMatrix3fv(l,false,v);else if(t===gl.FLOAT_MAT4)gl.uniformMatrix4fv(l,false,v);else gl.uniform1i(l,v)}};
- const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
- const tex=(w,h,f,filter,data=null)=>{const t=gl.createTexture();bind(7,t);const [i,e,y]=f;gl.texImage2D(gl.TEXTURE_2D,0,i,w,h,0,e,y,data);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter===gl.NEAREST?filter:gl.LINEAR);return t};
- const L8=[gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE],F32=[gl.RGBA32F,gl.RGBA,gl.FLOAT],F16=[gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT];
- const target=(w,h,f,filter,depth)=>{const t=tex(w,h,f,filter),b=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);let d=null;if(depth){d=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d)}
-  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);return{t,b,d,w,h}};
- const into=o=>{gl.bindFramebuffer(gl.FRAMEBUFFER,o?o.b:null);gl.viewport(0,0,o?o.w:cv.width,o?o.h:cv.height)};
- const tri=()=>{gl.bindVertexArray(va.none);gl.drawArrays(gl.TRIANGLES,0,3)};
- const buf=(k,d,u=gl.STATIC_DRAW)=>{const b=gl.createBuffer();gl.bindBuffer(k,b);gl.bufferData(k,d,u);return b};
- const mesh=(n,m)=>{const a=va[n]=gl.createVertexArray();gl.bindVertexArray(a);const vb=buf(gl.ARRAY_BUFFER,new Float32Array(m.v));[[0,3,0],[1,3,12],[2,3,24],[3,2,36]].forEach(([l,s,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,44,o)});const ib=buf(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(m.i));cnt[n]=m.i.length;gl.bindVertexArray(null);return[a,vb,ib]};
- const draw=n=>{gl.bindVertexArray(va[n]);gl.drawElements(gl.TRIANGLES,cnt[n],gl.UNSIGNED_INT,0)};
- const points=(n,d)=>{va[n]=gl.createVertexArray();gl.bindVertexArray(va[n]);buf(gl.ARRAY_BUFFER,new Float32Array(d));for(const l of [0,1]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,32,l*16)}cnt[n]=d.length/8;gl.bindVertexArray(null)};
-
- let geo=null,dyn=null;let instB;const inst=new Float32Array(52*16);
- const setup=()=>{dyn=null;U={};PR={};fb={};va={};tx={};
-  HDR=gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float')?F16:L8;
-  prog('city',FULL,SH.city);prog('room',FULL,SH.room);prog('plane',PLANE_V,SH.plane);prog('mesh',MESH_V,SH.mesh);prog('rose',ROSE_V,SH.rose);prog('table',TABLE_V,SH.table);prog('vase',TABLE_V,SH.vase);prog('pt',PT_V,SH.pt);prog('flame',FLAME_V,SH.flame);
-  prog('down',FULL,SH.down);prog('blur',FULL,SH.blur);prog('tone',FULL,SH.tone);prog('pick',FULL,SH.pick);prog('final',FULL,SH.final);
-  va.none=gl.createVertexArray();gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.disable(gl.CULL_FACE);
-  if(!geo){const L=[];geo={rose:buildRose(),room:buildRoom(L),bouquet:buildBouquet(),table:buildTable(),vase:buildVase(),L,snow:[],mote:[]};
-   for(let i=0;i<340;i++){const z=-1.35-1.7*rnd();geo.snow.push((rnd()*2-1)*1.75,rnd()*5.2,z,.030+.045*rnd(),.75,.85,1.1,rnd())}for(let i=0;i<46;i++)geo.mote.push((rnd()*2-1)*1.3,.2+rnd()*3.2,-.7+rnd()*2.2,.030+.03*rnd(),.55,.36,.16,rnd())}
-  rose=geo.rose;tx.rose=tex(1024,rose.th,F32,gl.NEAREST,rose.tex);
-  va.rose=gl.createVertexArray();gl.bindVertexArray(va.rose);buf(gl.ARRAY_BUFFER,rose.attr);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);instB=buf(gl.ARRAY_BUFFER,inst,gl.DYNAMIC_DRAW);for(let i=0;i<4;i++){gl.enableVertexAttribArray(1+i);gl.vertexAttribPointer(1+i,4,gl.FLOAT,false,64,i*16);gl.vertexAttribDivisor(1+i,1)}buf(gl.ELEMENT_ARRAY_BUFFER,rose.idx);gl.bindVertexArray(null);
-  for(const n of ['room','bouquet','table','vase'])mesh(n,geo[n]);points('light',geo.L.flat());points('snow',geo.snow);points('mote',geo.mote);
-  // місто й кімнату запікаємо в текстури
-  for(const n of ['city','room']){const o=target(1024,1152,L8,gl.LINEAR);into(o);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);use(n);tri();bind(7,o.t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);tx[n]=o.t;gl.deleteFramebuffer(o.b)}
- };
- const drop=o=>{if(o){gl.deleteTexture(o.t);gl.deleteFramebuffer(o.b);if(o.d)gl.deleteRenderbuffer(o.d)}};
- let tanX,tanY;const WD=7;
- const layout=()=>{const d=min(max(devicePixelRatio||1,2),3),w=max(1,Math.round(cv.clientWidth*d)),h=max(1,Math.round(cv.clientHeight*d));cv.width=w;cv.height=h;
-  const unit=min(w/2.75,h/4.4);cw=max(5,Math.round(unit/60),Math.ceil(w/420));ch=Math.round(cw*1.5);GC=Math.ceil(w/cw);GR=Math.ceil(h/ch);
-  tanX=w/unit/2/WD*(GC*cw/w);tanY=h/unit/2/WD*(GR*ch/h);
-  const a=document.createElement('canvas');a.width=cw*CH.length;a.height=ch;const x=a.getContext('2d',{willReadFrequently:true});x.fillStyle='#000';x.fillRect(0,0,a.width,ch);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='alphabetic';x.font=`bold ${(cw*1.80).toFixed(1)}px Menlo,"SF Mono","DejaVu Sans Mono",Consolas,monospace`;
-  [...CH].forEach((s,i)=>{x.save();x.beginPath();x.rect(i*cw,0,cw,ch);x.clip();x.fillText(s,(i+.5)*cw,ch*.865,cw*1.04);x.restore()});const px=x.getImageData(0,0,a.width,ch).data,NG=CH.length,cov=new Uint8Array(6*NG*4);
-  for(let g=0;g<NG;g++)for(let j=0;j<6;j++)for(let i=0;i<4;i++){let s=0,n=0;for(let y=floor(j*ch/6);y<Math.ceil((j+1)*ch/6);y++)for(let q=floor(i*cw/4);q<Math.ceil((i+1)*cw/4);q++){s+=px[(y*a.width+g*cw+q)*4];n++}cov[(g*6+j)*4+i]=min(255,s/n*1.3)}
-  gl.deleteTexture(tx.atlas||null);gl.deleteTexture(tx.cov||null);tx.atlas=tex(a.width,ch,L8,gl.NEAREST,new Uint8Array(px.buffer));tx.cov=tex(6,NG,L8,gl.NEAREST,cov);
-  for(const k in fb)drop(fb[k]);const [sx,sy]=TIERS[tier];SW=GC*sx;SH_=GR*sy;const q=(n)=>[max(1,Math.ceil(SW/n)),max(1,Math.ceil(SH_/n))];
-  fb={scene:target(SW,SH_,HDR,gl.LINEAR,true),copy:target(SW,SH_,HDR,gl.LINEAR),ldr:target(SW,SH_,L8,gl.LINEAR),b1:target(...q(3),HDR,gl.LINEAR),b2:target(...q(3),HDR,gl.LINEAR),c1:target(...q(10),HDR,gl.LINEAR),c2:target(...q(10),HDR,gl.LINEAR),g0:target(GC,GR,L8,gl.NEAREST),g1:target(GC,GR,L8,gl.NEAREST)};
- };
-
- /* ---- стан ---- */
- const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
- let t=still?16:(DBG.t??.2),yaw=DBG.yaw||0,vel=0,dis=0,dying=false,last=0,dirty=true,lost=false,seen=0,avg=0,free=still,flip=0;
- const sm5=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*x*(x*(6*x-15)+10)};
- let hero=0,best=-9;for(let k=0;k<51;k++){const d=domeDir(k),f=d[2]-.6*abs(d[1]-.24)-.35*abs(d[0]);if(f>best){best=f;hero=k}}
- const EYE=[0,2.12,WD],TGT=()=>[0,max(1.52,min(1.62,tanY*WD-.72)),0];
- const cam={e:[0,0,0],g:[0,0,0]},want={z:1,g:[0,1.6,0]};let zoom=1,look=null;
- const place=dt=>{const T=TGT();
-  if(!free){const p=domePos(hero),d=domeDir(hero),k=sm5(5.0,11.2,t),near=1.95-.18*sm5(0,5,t),D=Math.exp(Math.log(near)+(Math.log(WD)-Math.log(near))*k),c=min(1,max(0,(D-near)/(WD-near)));
-   const an=-.42*(1-sm5(2,10.5,t))+.16*sin(PI*sm5(5,11.2,t)),dir=V3.norm(V3.mix(V3.norm([d[0]*.4+sin(an),d[1]*.55+.20,cos(an)]),V3.norm(V3.sub(EYE,T)),c));
-   cam.g=V3.mix(V3.add(p,[0,.01,.04]),T,c);cam.e=V3.add(cam.g,V3.mul(dir,D));zoom=WD/D;if(t>11.3){free=true;want.z=1}return}
-  const w=want.z<=1.001?T:want.g,k=still?1:1-Math.exp(-dt*3.4),nz=Math.exp(Math.log(zoom)+(Math.log(want.z)-Math.log(zoom))*k);look=look||T.slice();if(abs(nz-zoom)>.0005||hypot(...V3.sub(w,look))>.001)dirty=true;zoom=nz;look=V3.mix(look,w,k);
-  const s=still?0:sin((t-11.3)*.22)*.10*sm5(11.3,15,t),d=V3.norm([s+.04*sin(yaw),.6/7+.10*(1-1/zoom),1]);cam.g=look;cam.e=V3.add(look,V3.mul(d,WD/zoom))};
- const mat=()=>{const {e,g}=cam,z=V3.norm(V3.sub(e,g)),x=V3.norm(V3.cross([0,1,0],z)),y=V3.cross(z,x),n=.25,f=16,a=1/tanX,b=1/tanY,A=(f+n)/(n-f),B=2*f*n/(n-f),vz=-V3.dot(z,e);
-  return new Float32Array([a*x[0],b*y[0],A*z[0],-z[0],a*x[1],b*y[1],A*z[1],-z[1],a*x[2],b*y[2],A*z[2],-z[2],-a*V3.dot(x,e),-b*V3.dot(y,e),A*vz+B,-vz])};
- const flick=()=>.88+.09*sin(t*5.3)+.06*sin(t*11.9+1)+.05*sin(t*2.1);
- const TINT=[[1,1,1],[.66,.50,.70],[1.12,2.2,1.6],[.84,.70,.70]];
- const roses=()=>{const cs=cos(yaw),sn=sin(yaw),Y=p=>[p[0]*cs+p[2]*sn,p[1],-p[0]*sn+p[2]*cs],L=[],hd=domeDir(hero);
-  for(let k=0;k<51;k++){const d0=domeDir(k),d=Y(d0),p=Y(V3.sub(domePos(k,DR-.02),[0,0,0])),to=V3.norm(V3.sub(cam.e,p)),fc=V3.dot(d,to);if(fc<-.55)continue;const far=Math.acos(max(-1,min(1,V3.dot(d0,hd)))),h=k===hero,st=h?.5:4.2+1.15*far+.5*hash(k,62),b=sstep(st,st+(h?5.2:3.6),t);
-   const bl=h?.04+.62*b:(.38+.10*hash(k,65))*(1-b)+b*(.50+.20*hash(k,64)),sw=still?0:.012*sin(t*.9+k*1.3),ax=V3.norm(V3.add(d,[sw,.05,.10])),e1=V3.norm(V3.cross([0,1,.01],ax)),e2=V3.cross(ax,e1),sp=k*1.7,x=V3.add(V3.mul(e1,cos(sp)),V3.mul(e2,sin(sp))),sc=(h?.318:.292+.030*hash(k,63))*(.94+.06*b),T=TINT[h?0:floor(hash(k,66)*4)];
-   L.push([hypot(...V3.sub(cam.e,p)),[...p,sc,...ax,bl,...x,1,...T,0]])}
-  L.sort((a,b)=>a[0]-b[0]);{const ax=V3.norm([.86,.30,.42]),e1=V3.norm(V3.cross([0,1,.01],ax));L.push([0,[.36,.075,.80,.27,...ax,.70,...e1,0,1,1,1,0]])}
-  L.forEach((o,i)=>inst.set(o[1],i*16));return L.length};
- const fall=()=>{const m=new Mesh();if(!still&&t>12)for(let k=0;k<3;k++){const T=((t+k*4.3)%13)/5.4;if(T<1){const c=floor((t+k*4.3)/13),x=(hash(c,k+40)*2-1)*.85,z=.75+.3*hash(c,k);petal(m,[x+.13*sin(T*9+k),1.55-1.54*T,z],T*6,.055,1.1,(1-T)*sin(T*11)*1.2)}}return m};
-
- const render=()=>{
-  if(lost)return;const M=mat(),eye=cam.e,FL=flick(),n=roses(),blur=min(1,max(0,(zoom-1)/2.4)),cs=cos(yaw),sn=sin(yaw),Y=[cs,0,-sn,0,1,0,sn,0,cs],I=[1,0,0,0,1,0,0,0,1],ps=SH_/(2*tanY),B=[...BC,1];
-  gl.bindBuffer(gl.ARRAY_BUFFER,instB);gl.bufferSubData(gl.ARRAY_BUFFER,0,inst);
-  into(fb.scene);gl.depthMask(true);gl.clearColor(.01,.01,.02,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindVertexArray(va.none);
-  bind(0,tx.city);use('plane',{M,T:0,R:[-2.4,-.7,4.8,5.4],zz:-3.0,lod:blur*4.2,gain:1.0});gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);use('pt',{M,ps,t,blur,kind:1});gl.bindVertexArray(va.snow);gl.drawArrays(gl.POINTS,0,cnt.snow);
-  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(va.none);bind(0,tx.room);use('plane',{M,T:0,R:[-2.8,-.5,5.6,5.4],zz:-1.1,lod:blur*3.6,gain:1.0});gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
-  bind(0,tx.rose);use('rose',{M,G:0,NV:rose.nv,NS:ROSE.NS,eye,FL,B});gl.bindVertexArray(va.rose);gl.drawElementsInstanced(gl.TRIANGLES,rose.idx.length,gl.UNSIGNED_SHORT,0,n);
-  use('mesh',{M,Y,t,sway:still?0:1,eye,FL,B,gain:1});draw('bouquet');set({Y:I,sway:0,B:[0,0,0,0]});draw('room');
-  const f=fall();if(f.i.length){if(dyn){gl.deleteVertexArray(dyn[0]);gl.deleteBuffer(dyn[1]);gl.deleteBuffer(dyn[2])}dyn=mesh('dyn',f);draw('dyn')}
-  const copy=()=>{gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb.scene.b);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb.copy.b);gl.blitFramebuffer(0,0,SW,SH_,0,0,SW,SH_,gl.COLOR_BUFFER_BIT,gl.NEAREST);into(fb.scene)};
-  copy();bind(0,fb.copy.t);use('table',{M,T:0,eye,FL});draw('table');
-  copy();bind(0,fb.copy.t);use('vase',{M,T:0,eye,FL,px:[1/SW,1/SH_],back:1,wl:.60});gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);draw('vase');copy();bind(0,fb.copy.t);gl.disable(gl.BLEND);gl.cullFace(gl.FRONT);gl.depthMask(true);set({back:0});draw('vase');gl.disable(gl.CULL_FACE);
-  gl.depthMask(false);gl.enable(gl.BLEND);use('pt',{M,ps,t,blur,kind:0});gl.bindVertexArray(va.light);gl.drawArrays(gl.POINTS,0,cnt.light);set({kind:2});gl.bindVertexArray(va.mote);gl.drawArrays(gl.POINTS,0,cnt.mote);
-  use('flame',{M,FL,rt:V3.norm([cam.e[2],0,-cam.e[0]])});gl.bindVertexArray(va.none);CANDLES.forEach((c,i)=>{set({at:[c[0],c[3]+.035,c[1]],sz:.105,t:t+i*7});gl.drawArrays(gl.TRIANGLE_STRIP,0,4)});
-  gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
-  // сяйво
-  const pass=(o,n,u,...T)=>{into(o);T.forEach((x,i)=>bind(i,x.t||x));use(n,u);tri()};
-  pass(fb.b1,'down',{T:0,px:[1/SW,1/SH_]},fb.scene);pass(fb.b2,'blur',{T:0,d:[1/fb.b1.w,0]},fb.b1);pass(fb.b1,'blur',{T:0,d:[0,1/fb.b1.h]},fb.b2);pass(fb.c1,'blur',{T:0,d:[1/fb.c1.w,0]},fb.b1);pass(fb.c2,'blur',{T:0,d:[0,1/fb.c1.h]},fb.c1);
-  pass(fb.ldr,'tone',{T:0,G:1,G2:2},fb.scene,fb.b1,fb.c2);
-  const a=flip?fb.g0:fb.g1,b=flip?fb.g1:fb.g0;flip^=1;pass(b,'pick',{T:0,V:1,O:2,grid:[GC,GR],NG:CH.length},fb.ldr,tx.cov,a);
-  into(null);bind(0,fb.ldr.t);bind(1,b.t);bind(2,tx.atlas);use('final',{T:0,I:1,A:2,cell:[cw,ch],grid:[GC,GR],H:cv.height,dis,ink:DBG.ink??1});tri();
- };
-
- const pts=new Map();let moved=0,pinch=0,downAt=0;
- const loop=now=>{if(DBG.frames!==undefined&&DBG.frames--<=0){document.title='done';return}requestAnimationFrame(loop);if(lost)return;const raw=now-last;last=now;const dt=DBG.frames!==undefined?0:min(.08,raw/1000);if(!still)t+=dt;
-  if(dying){dis+=dt/1.2;if(dis>=1){dis=0;dying=false;t=still?16:.2;yaw=vel=0;free=still;want.z=1;look=null}dirty=true}
-  if(!pts.size&&abs(vel)>.001){yaw+=vel*dt;vel*=Math.exp(-dt*1.8);dirty=true}
-  place(dt);if(!still||dirty){dirty=false;render()}
-  // якщо телефон не встигає, зменшуємо внутрішню роздільність; символи лишаються ті самі
-  if(DBG.frames===undefined&&raw<400&&++seen>40){avg=avg?avg*.95+raw*.05:raw;if(avg>42&&tier<TIERS.length-1){tier++;avg=0;seen=0;layout()}}
-  if(t>12.5&&t<12.7)hint.style.opacity=1;if(t>19&&t<19.2)hint.style.opacity=0};
- const again=()=>{if(!dying){dying=true;hint.style.opacity=0}};
- const ray=(x,y)=>{const r=cv.getBoundingClientRect(),X=((x-r.left)/r.width*2-1)*tanX,Yy=(1-(y-r.top)/r.height*2)*tanY,{e,g}=cam,z=V3.norm(V3.sub(e,g)),a=V3.norm(V3.cross([0,1,0],z)),b=V3.cross(z,a),d=V3.norm(V3.sub(V3.add(V3.mul(a,X),V3.mul(b,Yy)),z));
-  const o=V3.sub(e,BC),B=V3.dot(o,d),C=V3.dot(o,o)-.92*.92,D=B*B-C;const k=D>0?-B-sqrt(D):(.35-e[2])/d[2];return V3.add(e,V3.mul(d,k))};
- const span=()=>{const [a,b]=[...pts.values()];return hypot(a.x-b.x,a.y-b.y)};
- cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});if(pts.size===1){moved=0;downAt=e.timeStamp;vel=0}else{moved=99;pinch=span()}try{cv.setPointerCapture(e.pointerId)}catch{}});
- cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,s=max(.004,(e.timeStamp-p.t)/1000);p.x=e.clientX;p.y=e.clientY;p.t=e.timeStamp;
-  if(pts.size>1){const n=span();if(!free){free=true;look=cam.g.slice();want.z=zoom}if(want.z<=1.001){const [a,b]=[...pts.values()];want.g=ray((a.x+b.x)/2,(a.y+b.y)/2)}want.z=max(1,min(3.8,want.z*n/max(20,pinch)));pinch=n;dirty=true;return}
-  moved+=abs(dx)+abs(dy);if(moved>8){const k=.008/sqrt(zoom);yaw+=dx*k;vel=vel*.6+.4*max(-5,min(5,dx*k/s));dirty=true}});
- const lift=e=>{const p=pts.get(e.pointerId);if(!p)return;pts.delete(e.pointerId);if(pts.size)return;
-  if(moved<=8&&e.type==='pointerup'&&e.timeStamp-downAt<500){if(free&&want.z>1.05)want.z=1;else{want.g=ray(e.clientX,e.clientY);want.z=2.7;if(!free)look=cam.g.slice();free=true}vel=0;dirty=true}else if(e.timeStamp-p.t>90)vel=0};
- cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
- document.getElementById('re').addEventListener('click',again);
- addEventListener('keydown',e=>{if(e.key==='ArrowLeft')vel=-1.2;if(e.key==='ArrowRight')vel=1.2});
- cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});
- cv.addEventListener('webglcontextrestored',()=>{setup();layout();lost=false;dirty=true});
- setup();layout();place(0);
- const ro=new ResizeObserver(()=>{if(!lost&&(cv.width!==Math.round(cv.clientWidth*min(max(devicePixelRatio||1,2),3))||cv.height!==Math.round(cv.clientHeight*min(max(devicePixelRatio||1,2),3)))){layout();dirty=true}});ro.observe(cv);
- requestAnimationFrame(loop);
+const domeDir = (k) => {
+  const y = 1 - (1.42 * (k + 0.5)) / 51,
+    q = sqrt(1 - y * y),
+    a = k * 2.39996 + 0.55;
+  return [q * cos(a), y, q * sin(a)];
 };
-if(!gl)fail('Потрібен браузер із WebGL2 (iOS 15 або новіша).');else try{main()}catch(e){fail('Не вдалося запустити: '+e.message);console.error(e.message)}
+const BC = [0, 1.7, 0],
+  DR = 0.8,
+  VR = (h) =>
+    0.15 +
+    0.125 * sin(PI * pow(min(1, max(0, h)), 0.8) * 0.93) +
+    0.085 * sstep(0.78, 1.02, h);
+const domePos = (k, R = DR) => {
+  const d = domeDir(k);
+  return [
+    BC[0] + d[0] * R,
+    BC[1] + d[1] * R * 0.9,
+    BC[2] + d[2] * R,
+  ];
+};
+
+function buildBouquet() {
+  const m = new Mesh();
+  for (let k = 0; k < 51; k++) {
+    const d = domeDir(k),
+      e = domePos(k, DR - 0.04),
+      nk = [d[0] * 0.12, 0.99, d[2] * 0.12],
+      lo = [
+        -d[0] * 0.19,
+        0.07 + 0.06 * hash(k, 4),
+        -d[2] * 0.19,
+      ],
+      P = [];
+    for (let i = 0; i <= 7; i++)
+      P.push(V3.mix(lo, nk, i / 7));
+    for (let i = 1; i <= 6; i++) {
+      const q = i / 6;
+      P.push(
+        V3.add(V3.mix(nk, e, q), [
+          -d[0] * 0.13 * sin(PI * q),
+          0,
+          -d[2] * 0.13 * sin(PI * q),
+        ]),
+      );
+    }
+    const g = 0.6 + 0.7 * hash(k, 9);
+    m.tube(
+      P,
+      0.0115,
+      [0.1 * g, 0.3 * g, 0.09 * g],
+      0.3,
+      5,
+    );
+  }
+  // темна серцевина, щоб між квітами була глибина
+  m.grid(26, 16, (u, v) => {
+    const t = v * PI * 0.86,
+      a = -u * 2 * PI,
+      n = [sin(t) * cos(a), cos(t), sin(t) * sin(a)];
+    return {
+      p: [
+        BC[0] + n[0] * 0.52,
+        BC[1] + n[1] * 0.47,
+        BC[2] + n[2] * 0.52,
+      ],
+      n,
+      c: [0.02, 0.055, 0.025],
+    };
+  });
+  for (let k = 0; k < 26; k++) {
+    const a = (k * 2 * PI) / 26 + 0.1 * hash(k, 1),
+      d = [cos(a), -0.3 - 0.45 * hash(k, 2), sin(a)],
+      g = 0.75 + 0.5 * hash(k, 5);
+    m.leaf(
+      [d[0] * 0.4, 1.3 - 0.09 * (k % 3), d[2] * 0.4],
+      d,
+      [0, 1, 0],
+      0.42 + 0.1 * hash(k, 3),
+      [0.055 * g, 0.22 * g, 0.075 * g],
+    );
+  }
+  for (let k = 0; k < 44; k++) {
+    const d = domeDir((k * 17 + 5) % 51),
+      s = V3.norm(V3.cross(d, [0, 1, 0.02])),
+      u = V3.cross(s, d),
+      a = 1.1 + k * 1.9,
+      g = V3.add(V3.mul(s, cos(a)), V3.mul(u, sin(a))),
+      h = 0.8 + 0.5 * hash(k, 6);
+    m.leaf(
+      domePos((k * 17 + 5) % 51, DR - 0.03),
+      V3.add(g, V3.mul(d, 0.62)),
+      d,
+      0.27,
+      [0.06 * h, 0.23 * h, 0.08 * h],
+    );
+  }
+  // густе листя під квітами
+  for (let k = 0; k < 96; k++) {
+    const y = 1 - (1.62 * (k + 0.5)) / 96,
+      q = sqrt(1 - y * y),
+      a = k * 2.39996 + 0.9,
+      d = [q * cos(a), y, q * sin(a)],
+      s = V3.norm(V3.cross(d, [0, 1, 0.02])),
+      u = V3.cross(s, d),
+      b = k * 2.1,
+      g = V3.add(V3.mul(s, cos(b)), V3.mul(u, sin(b))),
+      h = 0.8 + 0.6 * hash(k, 16);
+    m.leaf(
+      [d[0] * 0.56, BC[1] + d[1] * 0.52, d[2] * 0.56],
+      V3.add(g, V3.mul(d, 0.42)),
+      d,
+      0.33,
+      [0.065 * h, 0.25 * h, 0.085 * h],
+      0.44,
+    );
+  }
+  // гіпсофіла
+  for (let k = 0; k < 260; k++) {
+    const y = 1 - (1.5 * (k + 0.5)) / 260,
+      q = sqrt(1 - y * y),
+      a = k * 2.39996 + 2.1,
+      d = [q * cos(a), y, q * sin(a)];
+    let near = -1;
+    for (let r = 0; r < 51; r++)
+      near = max(near, V3.dot(d, domeDir(r)));
+    if (near > 0.9665) continue;
+    const b = [
+        d[0] * 0.72,
+        BC[1] + d[1] * 0.66,
+        d[2] * 0.72,
+      ],
+      R = 0.95 + 0.09 * hash(k, 7),
+      c = [d[0] * R, BC[1] + d[1] * R * 0.92, d[2] * R];
+    for (let j = 0; j < 6; j++) {
+      const o = [
+          (hash(k, j + 20) - 0.5) * 0.11,
+          (hash(k, j + 30) - 0.5) * 0.11,
+          (hash(k, j + 40) - 0.5) * 0.11,
+        ],
+        e = V3.add(c, o);
+      m.tube(
+        [b, V3.mix(b, c, 0.7), e],
+        0.0028,
+        [0.16, 0.3, 0.14],
+        0,
+        3,
+      );
+      m.ball(
+        e,
+        0.009 + 0.006 * hash(k, j + 50),
+        [0.62, 0.6, 0.6],
+        0.1,
+        0.02,
+        6,
+        4,
+      );
+    }
+  }
+  return m;
+}
+
+function buildRoom(L) {
+  const m = new Mesh();
+  // гірлянда з хвої
+  const sw = (a, b, s, n) => {
+    const P = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n,
+        p = V3.mix(a, b, t);
+      p[1] -= s * 4 * t * (1 - t);
+      P.push(p);
+    }
+    return P;
+  };
+  const runs = [
+    sw([-1.24, 3.42, -1.0], [-0.42, 3.92, -1.0], 0.1, 40),
+    sw([-0.42, 3.92, -1.0], [0.42, 3.92, -1.0], 0.16, 34),
+    sw([0.42, 3.92, -1.0], [1.24, 3.42, -1.0], 0.1, 40),
+    sw([-1.24, 3.42, -1.0], [-1.3, 2.35, -1.0], 0, 34),
+    sw([1.24, 3.42, -1.0], [1.3, 2.35, -1.0], 0, 34),
+  ];
+  runs.forEach((P, r) => {
+    for (let i = 0; i < P.length - 1; i++) {
+      const t = V3.norm(V3.sub(P[i + 1], P[i])),
+        tp = r > 2 ? 1 - (0.55 * i) / P.length : 1;
+      for (let k = 0; k < 26; k++) {
+        const o = V3.mix(P[i], P[i + 1], rnd()),
+          a = rnd() * 2 * PI,
+          l = (0.085 + 0.075 * rnd()) * tp,
+          d = V3.norm([
+            t[0] * 0.75 * (rnd() < 0.5 ? -1 : 1) + cos(a),
+            t[1] * 0.75 + sin(a),
+            0.9 * rnd(),
+          ]),
+          s = V3.mul(
+            V3.norm(V3.cross(d, [0, 0, 1])),
+            0.0075,
+          ),
+          e = V3.add(o, V3.mul(d, l)),
+          g = 0.55 + 0.8 * rnd(),
+          fr = rnd() < 0.22 ? 1 : 0,
+          n = V3.norm([d[0] * 0.4, d[1] * 0.4 + 0.3, 1]);
+        const c = [0.03 * g, 0.15 * g, 0.075 * g],
+          c2 = fr
+            ? [0.55, 0.68, 0.8]
+            : [0.09 * g, 0.3 * g, 0.15 * g],
+          b = m.vert(V3.add(o, s), n, c),
+          b2 = m.vert(V3.sub(o, s), n, c),
+          b3 = m.vert(e, n, c2);
+        m.i.push(b, b2, b3);
+      }
+      if (i % 3 === 1)
+        L.push([
+          P[i][0] + (rnd() - 0.5) * 0.1,
+          P[i][1] + (rnd() - 0.5) * 0.1,
+          -0.93,
+          0.2,
+          1.35,
+          0.66,
+          0.22,
+          rnd(),
+        ]);
+    }
+  });
+  const gold = [0.8, 0.48, 0.14],
+    red = [0.62, 0.02, 0.05],
+    pearl = [0.8, 0.74, 0.72];
+  [
+    [-1.2, 3.3, 0.085, gold],
+    [-0.86, 3.55, 0.068, red],
+    [-0.42, 3.76, 0.08, pearl],
+    [0, 3.62, 0.095, red],
+    [0.42, 3.76, 0.08, gold],
+    [0.86, 3.55, 0.068, pearl],
+    [1.2, 3.3, 0.085, red],
+    [-1.28, 2.72, 0.06, red],
+    [1.28, 2.72, 0.06, gold],
+  ].forEach(([x, y, r, c]) => {
+    m.ball([x, y, -0.9], r, c, 0.95, 0, 18, 12);
+    m.ball([x, y + r, -0.9], 0.016, gold, 0.8);
+  });
+  // завіса з вогників
+  for (let i = 0; i < 11; i++) {
+    const x = -0.98 + i * 0.196,
+      top = 2.96 + sqrt(max(0, 1.03 * 1.03 - x * x)),
+      n = 6 + floor(hash(i, 1) * 8),
+      P = [];
+    for (let j = 0; j <= n; j++) {
+      const y = top - 0.08 - j * 0.19 - 0.05 * hash(i, j);
+      P.push([x + 0.012 * sin(j * 2 + i), y, -1.02]);
+      if (j)
+        L.push([
+          x + 0.012 * sin(j * 2 + i),
+          y,
+          -1.0,
+          0.135,
+          1.15,
+          0.62,
+          0.26,
+          hash(i, j + 9),
+        ]);
+    }
+    m.tube(P, 0.0022, [0.16, 0.13, 0.12], 0, 3);
+  }
+  // свічки на латунній таці
+  const br = [0.72, 0.42, 0.14];
+  m.lathe(
+    [-0.98, 0, 0.1],
+    [
+      [0, 0.012, br, 0, 0.8],
+      [0.29, 0.012, br, 0, 0.8],
+      [0.31, 0.02, br, 0, 0.9],
+      [0.325, 0.04, br, 0, 0.9],
+      [0.315, 0.04, br, 0, 0.9],
+    ],
+    br,
+    40,
+  );
+  for (const c of CANDLES) {
+    const [x, z, r, h] = c,
+      wx = [0.56, 0.42, 0.29],
+      P = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12;
+      P.push([
+        r * (1 + 0.02 * sin(i * 2.1)),
+        0.015 + h * t,
+        V3.mix([0.4, 0.24, 0.15], wx, t),
+        0.01 + 0.15 * pow(t, 3.2),
+        0.2,
+      ]);
+    }
+    P.push(
+      [r * 0.93, h + 0.022, [1, 0.72, 0.4], 0.26, 0.2],
+      [r * 0.75, h + 0.006, [1, 0.7, 0.36], 0.32, 0.2],
+      [0, h - 0.004, [1, 0.74, 0.4], 0.42, 0.2],
+    );
+    m.lathe([x, 0, z], P, wx, 26);
+    m.tube(
+      [
+        [x, h - 0.01, z],
+        [x + 0.004, h + 0.05, z],
+      ],
+      0.006,
+      [0.03, 0.02, 0.02],
+      0,
+      5,
+    );
+    for (let d = 0; d < 4; d++) {
+      const a = hash(d, x * 9) * 6.28,
+        l = h * (0.15 + 0.35 * hash(d, x * 5));
+      m.tube(
+        [
+          [x + cos(a) * r, h + 0.012, z + sin(a) * r],
+          [
+            x + cos(a) * r * 1.05,
+            h - l * 0.5,
+            z + sin(a) * r * 1.05,
+          ],
+          [
+            x + cos(a) * r * 1.05,
+            h - l,
+            z + sin(a) * r * 1.05,
+          ],
+        ],
+        (v) => 0.008 + 0.007 * v,
+        wx,
+        0.3,
+        6,
+        0.05,
+      );
+    }
+  }
+  // подарунки
+  const rib = [0.66, 0.02, 0.055],
+    rib2 = [0.85, 0.52, 0.16];
+  m.box(
+    [0.98, 0.19, 0.02],
+    [0.27, 0.19, 0.23],
+    -0.42,
+    (a, b, top) => {
+      const r = abs(a) < 0.13 || (top && abs(b) < 0.15),
+        s = (a * 3 + b * 2 + 9) % 1 < 0.12;
+      return {
+        c: r
+          ? rib
+          : s
+            ? [0.8, 0.55, 0.24]
+            : [0.74, 0.62, 0.47],
+        gl: r ? 0.7 : 0.2,
+      };
+    },
+  );
+  m.box(
+    [1.0, 0.505, 0.0],
+    [0.165, 0.12, 0.15],
+    0.25,
+    (a, b, top) => {
+      const r = abs(a) < 0.15 || (top && abs(b) < 0.16),
+        s =
+          hypot(
+            ((a * 2.5 + 9) % 1) - 0.5,
+            ((b * 2.5 + 9) % 1) - 0.5,
+          ) < 0.16;
+      return {
+        c: r
+          ? rib2
+          : s
+            ? [0.6, 0.52, 0.6]
+            : [0.025, 0.1, 0.24],
+        gl: r ? 0.85 : 0.35,
+      };
+    },
+  );
+  const bow = (o, s, c) => {
+    for (const g of [-1, 1])
+      for (const [ti, sc] of [
+        [0.35, 1],
+        [-0.15, 0.8],
+      ])
+        m.grid(20, 5, (u, v) => {
+          const a = u * 2 * PI,
+            q = (1 - cos(a)) / 2,
+            w = (v - 0.5) * s * 0.62 * (0.35 + q);
+          return {
+            p: [
+              o[0] + g * q * s * 1.15 * sc,
+              o[1] +
+                s *
+                  (0.05 +
+                    sin(a) * 0.34 * pow(q, 0.6) +
+                    q * ti * 0.55),
+              o[2] + w + q * 0.06 * s,
+            ],
+            c: V3.mul(
+              c,
+              0.75 + 0.5 * (v > 0.1 && v < 0.9 ? 0.5 : 1),
+            ),
+            gl: 0.75,
+          };
+        });
+    for (const g of [-1, 1])
+      m.grid(3, 9, (u, v) => ({
+        p: [
+          o[0] +
+            g * (0.1 + 0.95 * v) * s +
+            (u - 0.5) * s * 0.34,
+          o[1] +
+            0.03 * s +
+            0.16 * s * sin(v * 4) * (1 - v),
+          o[2] + s * (0.25 + 0.75 * v),
+        ],
+        c,
+        gl: 0.75,
+      }));
+    m.ball(
+      [o[0], o[1] + s * 0.1, o[2] + s * 0.05],
+      s * 0.17,
+      c,
+      0.8,
+    );
+  };
+  bow([1.0, 0.625, 0.0], 0.17, rib2);
+  // троянда на рушнику: стебло й листя
+  const st = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    st.push([
+      0.34 - 0.98 * t,
+      0.055 - 0.03 * t + 0.03 * sin(t * 3.1),
+      0.82 - 0.16 * t + 0.05 * sin(t * 4),
+    ]);
+  }
+  m.tube(st, 0.013, [0.12, 0.32, 0.1], 0.35, 7);
+  for (const [i, dx, dz] of [
+    [4, -0.6, 0.75],
+    [6, -0.6, -0.8],
+    [8, -0.7, 0.6],
+  ])
+    m.leaf(
+      st[i],
+      [dx, 0.22, dz],
+      [0, 1, 0],
+      0.25,
+      [0.06, 0.25, 0.08],
+    );
+  // пелюстки на столі
+  for (let k = 0; k < 17; k++) {
+    let x, z;
+    do {
+      x = (rnd() * 2 - 1) * 1.25;
+      z = 0.25 + rnd() * 0.85;
+    } while (
+      hypot(x, z) < 0.36 ||
+      (x < -0.6 && z < 0.45) ||
+      (x > 0.62 && z < 0.38)
+    );
+    petal(
+      m,
+      [x, 0.012, z],
+      rnd() * 6.28,
+      0.05 + 0.022 * rnd(),
+      0.9 + 0.3 * rnd(),
+    );
+  }
+  return m;
+}
+function petal(m, o, a, s, g, ti = 0) {
+  m.grid(6, 6, (u, v) => {
+    const x = u * 2 - 1,
+      t = v,
+      w = sin(PI * pow(t, 0.62) * 0.96) * (1 - 0.15 * t),
+      X = x * w * s * 0.95,
+      Z = (t - 0.5) * s * 2,
+      Y =
+        s *
+          (0.42 * x * x * w +
+            0.3 * pow(abs(t - 0.45), 2) * 2) +
+        0.004,
+      c = cos(a),
+      n = sin(a),
+      y2 = Y * cos(ti) - Z * sin(ti),
+      z2 = Y * sin(ti) + Z * cos(ti);
+    return {
+      p: [
+        o[0] + X * c + z2 * n,
+        o[1] + y2,
+        o[2] - X * n + z2 * c,
+      ],
+      c: V3.mul(
+        [0.72, 0.015, 0.035],
+        g * (0.55 + 0.6 * t),
+      ),
+      gl: 0.22,
+    };
+  });
+}
+const CANDLES = [
+  [-1.02, -0.08, 0.088, 0.66],
+  [-0.82, 0.16, 0.076, 0.42],
+  [-1.14, 0.22, 0.07, 0.27],
+];
+
+function buildTable() {
+  const m = new Mesh();
+  const w = (a) => a;
+  const Y = 0,
+    Z0 = -1.12,
+    Z1 = 1.14;
+  const q = (p, n, c) => {
+    const b = m.v.length / 11;
+    p.forEach((x) => m.vert(x, n, c));
+    m.i.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  };
+  q(
+    [
+      [-4, Y, Z0],
+      [-4, Y, Z1],
+      [4, Y, Z1],
+      [4, Y, Z0],
+    ],
+    [0, 1, 0],
+    [0, 0, 0],
+  );
+  q(
+    [
+      [-4, Y, Z1],
+      [-4, -0.1, Z1],
+      [4, -0.1, Z1],
+      [4, Y, Z1],
+    ],
+    V3.norm([0, 0.35, 1]),
+    [0, 0, 0],
+  );
+  q(
+    [
+      [-4, -0.1, Z1 - 0.05],
+      [-4, -1.6, Z1 - 0.05],
+      [4, -1.6, Z1 - 0.05],
+      [4, -0.1, Z1 - 0.05],
+    ],
+    [0, -0.25, 0.6],
+    [0, 0, 0],
+  );
+  q(
+    [
+      [-0.66, 0.006, Z0 + 0.04],
+      [-0.66, 0.006, Z1],
+      [0.66, 0.006, Z1],
+      [0.66, 0.006, Z0 + 0.04],
+    ],
+    [0, 1, 0],
+    [1, 0, 0],
+  );
+  m.grid(60, 10, (u, v) => {
+    const x = (u * 2 - 1) * 0.66,
+      y = 0.006 - v * 0.78,
+      k = v * (0.35 + 0.65 * v),
+      f =
+        0.03 * sin(x * 17 + 0.6) * k +
+        0.014 * sin(x * 31) * k;
+    const dx =
+      (0.03 * 17 * cos(x * 17 + 0.6) +
+        0.014 * 31 * cos(x * 31)) *
+      k;
+    return {
+      p: [
+        x * (1 - 0.0 * v),
+        y,
+        Z1 + 0.012 + f + 0.012 * v,
+      ],
+      n: V3.norm([-dx, 0.1, 1]),
+      c: [1, 1, 0],
+    };
+  });
+  return m;
+}
+function buildVase() {
+  const m = new Mesh(),
+    n = 40;
+  m.grid(72, n, (u, v) => {
+    const a = -u * 2 * PI,
+      r = VR(v),
+      e = 0.004,
+      dr =
+        (VR(min(1, v + e)) - VR(max(0, v - e))) /
+        (min(1, v + e) - max(0, v - e));
+    return {
+      p: [r * cos(a), v * 1.02, r * sin(a)],
+      n: V3.norm([cos(a), -dr, sin(a)]),
+      c: [0, 0, 0],
+    };
+  });
+  return m;
+}
+</script>
+<script id="src-panel">
+// Код цієї сторінки: ділимо на рядки, фарбуємо й друкуємо в панелі
+const CODE = (() => {
+  const text = document.getElementById("src-meshes").textContent.trim();
+  const KEY = /^(const|let|for|if|else|return|function|class|new|of|continue|do|while|this|constructor)$/;
+  const RE = /(\/\/.*|\/\*.*?\*\/)|("[^"]*"|'[^']*'|`[^`]*`)|(\d*\.?\d+(?:e-?\d+)?)|([A-Za-z_$][\w$]*)(\s*\()?|(\s+)|([^\w\s])/g;
+  const split = (line) => {
+    const out = [];
+    for (const m of line.matchAll(RE)) {
+      if (m[1]) out.push([m[1], 4]);
+      else if (m[2]) out.push([m[2], 3]);
+      else if (m[3]) out.push([m[3], 2]);
+      else if (m[4]) {
+        out.push([m[4], KEY.test(m[4]) ? 1 : m[5] ? 5 : 0]);
+        if (m[5]) out.push([m[5], 0]);
+      } else out.push([m[0], 0]);
+    }
+    return out;
+  };
+  const raw = text.split("\n");
+  return { raw, lines: raw.map(split), find: (s) => Math.max(0, raw.findIndex((l) => l.includes(s))) };
+})();
+const PANEL = (() => {
+  const box = document.getElementById("lines");
+  // що показувати, поки на екрані відбувається відповідна частина сцени
+  const PLAN = ["function buildRose", "профіль уздовж пелюстки", "function buildBouquet", "function buildRoom", "свічки на латунній", "подарунки", "function petal", "function buildVase"];
+  let part = 0, line = 0, col = 0, left = 0, acc = 0, row = null;
+  const len = (n) => CODE.raw[n].length;
+  const paint = (el, n, upto) => {
+    el.textContent = "";
+    for (const [s, k] of CODE.lines[n]) {
+      if (upto <= 0) break;
+      const e = document.createElement("i");
+      e.className = "k" + k;
+      e.textContent = s.slice(0, upto);
+      upto -= s.length;
+      el.append(e);
+    }
+  };
+  const open = () => {
+    const r = document.createElement("div"), n = document.createElement("b");
+    n.textContent = line + 1;
+    row = document.createElement("span");
+    r.append(n, row);
+    box.append(r);
+    while (box.childElementCount > 40) box.firstElementChild.remove();
+  };
+  const jump = () => { line = CODE.find(PLAN[part % PLAN.length]); left = part % PLAN.length < 2 ? 34 : 26; col = 0; part++; };
+  const step = (n) => {
+    while (n > 0) {
+      if (!row) { if (left-- <= 0 || line >= CODE.raw.length) jump(); open(); col = CODE.raw[line].search(/\S|$/); }
+      const k = Math.min(n, len(line) - col);
+      col += k; n -= k + 1;
+      if (col >= len(line)) { paint(row, line, 1e9); row = null; line++; } else paint(row, line, col);
+    }
+  };
+  const reset = () => { box.textContent = ""; part = 0; row = null; jump(); step(620); };
+  reset();
+  return { reset, tick(dt, t, still) { if (still) return; acc += dt * (t < 13 ? 130 : 60); const n = acc | 0; if (n) { acc -= n; step(n); } } };
+})();
+</script>
+<script id="src-scene">
+{
+  const CH0 = " .,:;'`+*/\\()<>{}?ilcrjtfvxzosnuaeXYZLCJ7T1O0UQ%#&8BMW@",
+    PICK = CH0.length,
+    CH =
+      CH0 +
+      [
+        ...'|_-=[]!"$^~abdghkmpqwyzADEFGHIKNPRSV2345694абвгґдеєжзиіїйклмнопрстуфхцчшщьюяАБВГДЕЖЗІКЛМНОПРСТУФХЦЧШЯ—·',
+      ]
+        .filter((x) => !CH0.includes(x))
+        .join("");
+  const cv = document.getElementById("c"),
+    hint = document.getElementById("hint"),
+    DBG = self.__dbg || {};
+  const fail = (m) => {
+    hint.textContent = m;
+    hint.style.opacity = 1;
+  };
+  const gl = cv.getContext("webgl2", {
+    antialias: false,
+    alpha: false,
+    depth: false,
+    powerPreference: "high-performance",
+  });
+  const main = () => {
+    let HDR,
+      U = {},
+      PR = {},
+      tx = {},
+      fb = {},
+      va = {},
+      GC,
+      GR,
+      cw,
+      ch,
+      SW,
+      SH_,
+      tier = 0,
+      lights,
+      nL,
+      snowN,
+      moteN,
+      rose,
+      cnt = {};
+    const TIERS = [
+      [6, 9],
+      [4, 6],
+      [3, 4],
+    ];
+    const prog = (n, vs, fs) => {
+      const p = gl.createProgram();
+      for (const [k, s] of [
+        [gl.VERTEX_SHADER, vs],
+        [gl.FRAGMENT_SHADER, fs],
+      ]) {
+        const x = gl.createShader(k);
+        gl.shaderSource(x, s);
+        gl.compileShader(x);
+        if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost())
+          throw Error(n + ": " + gl.getShaderInfoLog(x));
+        gl.attachShader(p, x);
+      }
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
+        throw Error(n + ": " + gl.getProgramInfoLog(p));
+      PR[n] = p;
+      const u = (U[n] = {}),
+        c = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < c; i++) {
+        const a = gl.getActiveUniform(p, i);
+        u[a.name] = [gl.getUniformLocation(p, a.name), a.type];
+      }
+    };
+    let cur;
+    const use = (n, o = {}) => {
+      cur = n;
+      gl.useProgram(PR[n]);
+      set(o);
+    };
+    const set = (o) => {
+      for (const k in o) {
+        const u = U[cur][k];
+        if (!u) continue;
+        const [l, t] = u,
+          v = o[k];
+        if (t === gl.FLOAT) gl.uniform1f(l, v);
+        else if (t === gl.FLOAT_VEC2) gl.uniform2fv(l, v);
+        else if (t === gl.FLOAT_VEC3) gl.uniform3fv(l, v);
+        else if (t === gl.FLOAT_VEC4) gl.uniform4fv(l, v);
+        else if (t === gl.FLOAT_MAT3) gl.uniformMatrix3fv(l, false, v);
+        else if (t === gl.FLOAT_MAT4) gl.uniformMatrix4fv(l, false, v);
+        else gl.uniform1i(l, v);
+      }
+    };
+    const bind = (i, t) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+    };
+    const tex = (w, h, f, filter, data = null) => {
+      const t = gl.createTexture();
+      bind(7, t);
+      const [i, e, y] = f;
+      gl.texImage2D(gl.TEXTURE_2D, 0, i, w, h, 0, e, y, data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+      gl.texParameteri(
+        gl.TEXTURE_2D,
+        gl.TEXTURE_MAG_FILTER,
+        filter === gl.NEAREST ? filter : gl.LINEAR,
+      );
+      return t;
+    };
+    const L8 = [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE],
+      F32 = [gl.RGBA32F, gl.RGBA, gl.FLOAT],
+      F16 = [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT];
+    const target = (w, h, f, filter, depth) => {
+      const t = tex(w, h, f, filter),
+        b = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, b);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      let d = null;
+      if (depth) {
+        d = gl.createRenderbuffer();
+        gl.bindRenderbuffer(gl.RENDERBUFFER, d);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
+      }
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      return { t, b, d, w, h };
+    };
+    const into = (o) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, o ? o.b : null);
+      gl.viewport(0, 0, o ? o.w : cv.width, o ? o.h : cv.height);
+    };
+    const tri = () => {
+      gl.bindVertexArray(va.none);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const buf = (k, d, u = gl.STATIC_DRAW) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(k, b);
+      gl.bufferData(k, d, u);
+      return b;
+    };
+    const mesh = (n, m) => {
+      const a = (va[n] = gl.createVertexArray());
+      gl.bindVertexArray(a);
+      const vb = buf(gl.ARRAY_BUFFER, new Float32Array(m.v));
+      [
+        [0, 3, 0],
+        [1, 3, 12],
+        [2, 3, 24],
+        [3, 2, 36],
+      ].forEach(([l, s, o]) => {
+        gl.enableVertexAttribArray(l);
+        gl.vertexAttribPointer(l, s, gl.FLOAT, false, 44, o);
+      });
+      const ib = buf(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(m.i));
+      cnt[n] = m.i.length;
+      gl.bindVertexArray(null);
+      return [a, vb, ib];
+    };
+    const draw = (n) => {
+      gl.bindVertexArray(va[n]);
+      gl.drawElements(gl.TRIANGLES, cnt[n], gl.UNSIGNED_INT, 0);
+    };
+    const points = (n, d) => {
+      va[n] = gl.createVertexArray();
+      gl.bindVertexArray(va[n]);
+      buf(gl.ARRAY_BUFFER, new Float32Array(d));
+      for (const l of [0, 1]) {
+        gl.enableVertexAttribArray(l);
+        gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, l * 16);
+      }
+      cnt[n] = d.length / 8;
+      gl.bindVertexArray(null);
+    };
+
+    let geo = null,
+      dyn = null;
+    let instB;
+    const inst = new Float32Array(52 * 16);
+    const setup = () => {
+      dyn = null;
+      U = {};
+      PR = {};
+      fb = {};
+      va = {};
+      tx = {};
+      HDR =
+        gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float")
+          ? F16
+          : L8;
+      prog("city", FULL, SH.city);
+      prog("room", FULL, SH.room);
+      prog("plane", PLANE_V, SH.plane);
+      prog("mesh", MESH_V, SH.mesh);
+      prog("rose", ROSE_V, SH.rose);
+      prog("table", TABLE_V, SH.table);
+      prog("vase", TABLE_V, SH.vase);
+      prog("pt", PT_V, SH.pt);
+      prog("flame", FLAME_V, SH.flame);
+      prog("down", FULL, SH.down);
+      prog("blur", FULL, SH.blur);
+      prog("tone", FULL, SH.tone);
+      prog("pick", FULL, SH.pick);
+      prog("final", FULL, SH.final);
+      va.none = gl.createVertexArray();
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.disable(gl.CULL_FACE);
+      if (!geo) {
+        const L = [];
+        geo = {
+          rose: buildRose(),
+          room: buildRoom(L),
+          bouquet: buildBouquet(),
+          table: buildTable(),
+          vase: buildVase(),
+          L,
+          snow: [],
+          mote: [],
+        };
+        for (let i = 0; i < 340; i++) {
+          const z = -1.35 - 1.7 * rnd();
+          geo.snow.push(
+            (rnd() * 2 - 1) * 1.75,
+            rnd() * 5.2,
+            z,
+            0.03 + 0.045 * rnd(),
+            0.75,
+            0.85,
+            1.1,
+            rnd(),
+          );
+        }
+        for (let i = 0; i < 46; i++)
+          geo.mote.push(
+            (rnd() * 2 - 1) * 1.3,
+            0.2 + rnd() * 3.2,
+            -0.7 + rnd() * 2.2,
+            0.03 + 0.03 * rnd(),
+            0.55,
+            0.36,
+            0.16,
+            rnd(),
+          );
+      }
+      rose = geo.rose;
+      tx.rose = tex(1024, rose.th, F32, gl.NEAREST, rose.tex);
+      va.rose = gl.createVertexArray();
+      gl.bindVertexArray(va.rose);
+      buf(gl.ARRAY_BUFFER, rose.attr);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+      instB = buf(gl.ARRAY_BUFFER, inst, gl.DYNAMIC_DRAW);
+      for (let i = 0; i < 4; i++) {
+        gl.enableVertexAttribArray(1 + i);
+        gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, 64, i * 16);
+        gl.vertexAttribDivisor(1 + i, 1);
+      }
+      buf(gl.ELEMENT_ARRAY_BUFFER, rose.idx);
+      gl.bindVertexArray(null);
+      for (const n of ["room", "bouquet", "table", "vase"]) mesh(n, geo[n]);
+      points("light", geo.L.flat());
+      points("snow", geo.snow);
+      points("mote", geo.mote);
+      // місто й кімнату запікаємо в текстури
+      for (const n of ["city", "room"]) {
+        const o = target(1024, 1152, L8, gl.LINEAR);
+        into(o);
+        gl.disable(gl.BLEND);
+        gl.disable(gl.DEPTH_TEST);
+        use(n);
+        tri();
+        bind(7, o.t);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        tx[n] = o.t;
+        gl.deleteFramebuffer(o.b);
+      }
+    };
+    const drop = (o) => {
+      if (o) {
+        gl.deleteTexture(o.t);
+        gl.deleteFramebuffer(o.b);
+        if (o.d) gl.deleteRenderbuffer(o.d);
+      }
+    };
+    // справжній код цієї сторінки, розкладений по клітинках екрана у дві колонки
+    const codeGrid = () => {
+      const d = new Uint8Array(GC * GR * 4),
+        cols = GC > 80 ? 2 : 1,
+        w = floor(GC / cols),
+        L = CODE.lines;
+      let n = CODE.find("function buildRose");
+      for (let k = 0; k < cols; k++) {
+        let y = 0;
+        while (y < GR) {
+          const T = L[n++ % L.length];
+          let x = 0;
+          for (const [s, cl] of T)
+            for (const z of s) {
+              if (x >= w - 2) {
+                x = 0;
+                if (++y >= GR) break;
+              }
+              const g = CH.indexOf(z);
+              if (y < GR) d.set([g < 0 ? 0 : g, cl, 0, 255], (y * GC + k * w + x + 1) * 4);
+              x++;
+            }
+          y++;
+        }
+      }
+      return d;
+    };
+    let tanX, tanY;
+    const WD = 7;
+    const layout = () => {
+      const d = min(max(devicePixelRatio || 1, 2), 3),
+        w = max(1, Math.round(cv.clientWidth * d)),
+        h = max(1, Math.round(cv.clientHeight * d));
+      cv.width = w;
+      cv.height = h;
+      const unit = min(w / 2.62, h / 4.05);
+      cw = max(7, Math.round(unit / 45), Math.ceil(w / 300));
+      ch = Math.round(cw * 1.5);
+      GC = Math.ceil(w / cw);
+      GR = Math.ceil(h / ch);
+      tanX = (w / unit / 2 / WD) * ((GC * cw) / w);
+      tanY = (h / unit / 2 / WD) * ((GR * ch) / h);
+      const a = document.createElement("canvas");
+      a.width = cw * CH.length;
+      a.height = ch;
+      const x = a.getContext("2d", { willReadFrequently: true });
+      x.fillStyle = "#000";
+      x.fillRect(0, 0, a.width, ch);
+      x.fillStyle = "#fff";
+      x.textAlign = "center";
+      x.textBaseline = "alphabetic";
+      x.font = `bold ${(cw * 1.8).toFixed(1)}px Menlo,"SF Mono","DejaVu Sans Mono",Consolas,monospace`;
+      [...CH].forEach((s, i) => {
+        x.save();
+        x.beginPath();
+        x.rect(i * cw, 0, cw, ch);
+        x.clip();
+        x.fillText(s, (i + 0.5) * cw, ch * 0.865, cw * 1.04);
+        x.restore();
+      });
+      const px = x.getImageData(0, 0, a.width, ch).data,
+        NG = CH.length,
+        cov = new Uint8Array(6 * NG * 4);
+      for (let g = 0; g < NG; g++)
+        for (let j = 0; j < 6; j++)
+          for (let i = 0; i < 4; i++) {
+            let s = 0,
+              n = 0;
+            for (let y = floor((j * ch) / 6); y < Math.ceil(((j + 1) * ch) / 6); y++)
+              for (let q = floor((i * cw) / 4); q < Math.ceil(((i + 1) * cw) / 4); q++) {
+                s += px[(y * a.width + g * cw + q) * 4];
+                n++;
+              }
+            cov[(g * 6 + j) * 4 + i] = min(255, (s / n) * 1.3);
+          }
+      gl.deleteTexture(tx.atlas || null);
+      gl.deleteTexture(tx.cov || null);
+      tx.atlas = tex(a.width, ch, L8, gl.NEAREST, new Uint8Array(px.buffer));
+      tx.cov = tex(6, NG, L8, gl.NEAREST, cov);
+      gl.deleteTexture(tx.code || null);
+      tx.code = tex(GC, GR, L8, gl.NEAREST, codeGrid());
+      for (const k in fb) drop(fb[k]);
+      const [sx, sy] = TIERS[tier];
+      SW = GC * sx;
+      SH_ = GR * sy;
+      const q = (n) => [max(1, Math.ceil(SW / n)), max(1, Math.ceil(SH_ / n))];
+      fb = {
+        scene: target(SW, SH_, HDR, gl.LINEAR, true),
+        copy: target(SW, SH_, HDR, gl.LINEAR),
+        ldr: target(SW, SH_, L8, gl.LINEAR),
+        b1: target(...q(3), HDR, gl.LINEAR),
+        b2: target(...q(3), HDR, gl.LINEAR),
+        c1: target(...q(10), HDR, gl.LINEAR),
+        c2: target(...q(10), HDR, gl.LINEAR),
+        g0: target(GC, GR, L8, gl.NEAREST),
+        g1: target(GC, GR, L8, gl.NEAREST),
+      };
+    };
+
+    /* ---- стан ---- */
+    const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+    let t = still ? 16 : (DBG.t ?? 0.2),
+      yaw = DBG.yaw || 0,
+      vel = 0,
+      dis = 0,
+      dying = false,
+      last = 0,
+      dirty = true,
+      lost = false,
+      seen = 0,
+      avg = 0,
+      free = still,
+      flip = 0;
+    const sm5 = (a, b, x) => {
+      x = min(1, max(0, (x - a) / (b - a)));
+      return x * x * x * (x * (6 * x - 15) + 10);
+    };
+    let hero = 0,
+      best = -9;
+    for (let k = 0; k < 51; k++) {
+      const d = domeDir(k),
+        f = d[2] - 0.6 * abs(d[1] - 0.24) - 0.35 * abs(d[0]);
+      if (f > best) {
+        best = f;
+        hero = k;
+      }
+    }
+    const EYE = [0, 2.12, WD],
+      TGT = () => [0, max(1.55, min(1.8, 3.68 - tanY * WD)), 0];
+    const cam = { e: [0, 0, 0], g: [0, 0, 0] },
+      want = { z: 1, g: [0, 1.6, 0] };
+    let zoom = 1,
+      look = null;
+    const place = (dt) => {
+      const T = TGT();
+      if (!free) {
+        const p = domePos(hero),
+          d = domeDir(hero),
+          k = sm5(6.0, 12.2, t),
+          near = 1.95 - 0.18 * sm5(0, 6, t),
+          D = Math.exp(Math.log(near) + (Math.log(WD) - Math.log(near)) * k),
+          c = min(1, max(0, (D - near) / (WD - near)));
+        const an = -0.42 * (1 - sm5(2.5, 11.5, t)) + 0.16 * sin(PI * sm5(6, 12.2, t)),
+          dir = V3.norm(
+            V3.mix(
+              V3.norm([d[0] * 0.4 + sin(an), d[1] * 0.55 + 0.2, cos(an)]),
+              V3.norm(V3.sub(EYE, T)),
+              c,
+            ),
+          );
+        cam.g = V3.mix(V3.add(p, [0, 0.01, 0.04]), T, c);
+        cam.e = V3.add(cam.g, V3.mul(dir, D));
+        zoom = WD / D;
+        if (t > 12.3) {
+          free = true;
+          want.z = 1;
+        }
+        return;
+      }
+      const w = want.z <= 1.001 ? T : want.g,
+        k = still ? 1 : 1 - Math.exp(-dt * 3.4),
+        nz = Math.exp(Math.log(zoom) + (Math.log(want.z) - Math.log(zoom)) * k);
+      look = look || T.slice();
+      if (abs(nz - zoom) > 0.0005 || hypot(...V3.sub(w, look)) > 0.001) dirty = true;
+      zoom = nz;
+      look = V3.mix(look, w, k);
+      const s = still ? 0 : sin((t - 12.3) * 0.22) * 0.1 * sm5(12.3, 16, t),
+        d = V3.norm([s + 0.04 * sin(yaw), 0.6 / 7 + 0.1 * (1 - 1 / zoom), 1]);
+      cam.g = look;
+      cam.e = V3.add(look, V3.mul(d, WD / zoom));
+    };
+    const mat = () => {
+      const { e, g } = cam,
+        z = V3.norm(V3.sub(e, g)),
+        x = V3.norm(V3.cross([0, 1, 0], z)),
+        y = V3.cross(z, x),
+        n = 0.25,
+        f = 16,
+        a = 1 / tanX,
+        b = 1 / tanY,
+        A = (f + n) / (n - f),
+        B = (2 * f * n) / (n - f),
+        vz = -V3.dot(z, e);
+      return new Float32Array([
+        a * x[0],
+        b * y[0],
+        A * z[0],
+        -z[0],
+        a * x[1],
+        b * y[1],
+        A * z[1],
+        -z[1],
+        a * x[2],
+        b * y[2],
+        A * z[2],
+        -z[2],
+        -a * V3.dot(x, e),
+        -b * V3.dot(y, e),
+        A * vz + B,
+        -vz,
+      ]);
+    };
+    const flick = () => 0.88 + 0.09 * sin(t * 5.3) + 0.06 * sin(t * 11.9 + 1) + 0.05 * sin(t * 2.1);
+    const TINT = [
+      [1, 1, 1],
+      [0.66, 0.5, 0.7],
+      [1.12, 2.2, 1.6],
+      [0.84, 0.7, 0.7],
+    ];
+    const roses = () => {
+      const cs = cos(yaw),
+        sn = sin(yaw),
+        Y = (p) => [p[0] * cs + p[2] * sn, p[1], -p[0] * sn + p[2] * cs],
+        L = [],
+        hd = domeDir(hero);
+      for (let k = 0; k < 51; k++) {
+        const d0 = domeDir(k),
+          d = Y(d0),
+          p = Y(V3.sub(domePos(k, DR - 0.02), [0, 0, 0])),
+          to = V3.norm(V3.sub(cam.e, p)),
+          fc = V3.dot(d, to);
+        if (fc < -0.55) continue;
+        const far = Math.acos(max(-1, min(1, V3.dot(d0, hd)))),
+          h = k === hero,
+          st = h ? 1.6 : 5.0 + 1.15 * far + 0.5 * hash(k, 62),
+          b = sstep(st, st + (h ? 5.2 : 3.6), t);
+        const bl = h
+            ? 0.04 + 0.62 * b
+            : (0.38 + 0.1 * hash(k, 65)) * (1 - b) + b * (0.5 + 0.2 * hash(k, 64)),
+          sw = still ? 0 : 0.012 * sin(t * 0.9 + k * 1.3),
+          ax = V3.norm(V3.add(d, [sw, 0.05, 0.1])),
+          e1 = V3.norm(V3.cross([0, 1, 0.01], ax)),
+          e2 = V3.cross(ax, e1),
+          sp = k * 1.7,
+          x = V3.add(V3.mul(e1, cos(sp)), V3.mul(e2, sin(sp))),
+          sc = (h ? 0.318 : 0.292 + 0.03 * hash(k, 63)) * (0.94 + 0.06 * b),
+          T = TINT[h ? 0 : floor(hash(k, 66) * 4)];
+        L.push([hypot(...V3.sub(cam.e, p)), [...p, sc, ...ax, bl, ...x, 1, ...T, 0]]);
+      }
+      L.sort((a, b) => a[0] - b[0]);
+      {
+        const ax = V3.norm([0.86, 0.3, 0.42]),
+          e1 = V3.norm(V3.cross([0, 1, 0.01], ax));
+        L.push([0, [0.36, 0.075, 0.8, 0.27, ...ax, 0.7, ...e1, 0, 1, 1, 1, 0]]);
+      }
+      L.forEach((o, i) => inst.set(o[1], i * 16));
+      return L.length;
+    };
+    const fall = () => {
+      const m = new Mesh();
+      if (!still && t > 12)
+        for (let k = 0; k < 3; k++) {
+          const T = ((t + k * 4.3) % 13) / 5.4;
+          if (T < 1) {
+            const c = floor((t + k * 4.3) / 13),
+              x = (hash(c, k + 40) * 2 - 1) * 0.85,
+              z = 0.75 + 0.3 * hash(c, k);
+            petal(
+              m,
+              [x + 0.13 * sin(T * 9 + k), 1.55 - 1.54 * T, z],
+              T * 6,
+              0.055,
+              1.1,
+              (1 - T) * sin(T * 11) * 1.2,
+            );
+          }
+        }
+      return m;
+    };
+
+    const render = () => {
+      if (lost) return;
+      const M = mat(),
+        eye = cam.e,
+        FL = flick(),
+        n = roses(),
+        blur = min(1, max(0, (zoom - 1) / 2.4)),
+        cs = cos(yaw),
+        sn = sin(yaw),
+        Y = [cs, 0, -sn, 0, 1, 0, sn, 0, cs],
+        I = [1, 0, 0, 0, 1, 0, 0, 0, 1],
+        ps = SH_ / (2 * tanY),
+        B = [...BC, 1];
+      gl.bindBuffer(gl.ARRAY_BUFFER, instB);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst);
+      into(fb.scene);
+      gl.depthMask(true);
+      gl.clearColor(0.01, 0.01, 0.02, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.BLEND);
+      gl.bindVertexArray(va.none);
+      bind(0, tx.city);
+      use("plane", { M, T: 0, R: [-2.4, -0.7, 4.8, 5.4], zz: -3.0, lod: blur * 4.2, gain: 1.0 });
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      use("pt", { M, ps, t, blur, kind: 1 });
+      gl.bindVertexArray(va.snow);
+      gl.drawArrays(gl.POINTS, 0, cnt.snow);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindVertexArray(va.none);
+      bind(0, tx.room);
+      use("plane", { M, T: 0, R: [-2.8, -0.5, 5.6, 5.4], zz: -1.1, lod: blur * 3.6, gain: 1.0 });
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.disable(gl.BLEND);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      bind(0, tx.rose);
+      use("rose", { M, G: 0, NV: rose.nv, NS: ROSE.NS, eye, FL, B });
+      gl.bindVertexArray(va.rose);
+      gl.drawElementsInstanced(gl.TRIANGLES, rose.idx.length, gl.UNSIGNED_SHORT, 0, n);
+      use("mesh", { M, Y, t, sway: still ? 0 : 1, eye, FL, B, gain: 1 });
+      draw("bouquet");
+      set({ Y: I, sway: 0, B: [0, 0, 0, 0] });
+      draw("room");
+      const f = fall();
+      if (f.i.length) {
+        if (dyn) {
+          gl.deleteVertexArray(dyn[0]);
+          gl.deleteBuffer(dyn[1]);
+          gl.deleteBuffer(dyn[2]);
+        }
+        dyn = mesh("dyn", f);
+        draw("dyn");
+      }
+      const copy = () => {
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb.scene.b);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb.copy.b);
+        gl.blitFramebuffer(0, 0, SW, SH_, 0, 0, SW, SH_, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+        into(fb.scene);
+      };
+      copy();
+      bind(0, fb.copy.t);
+      use("table", { M, T: 0, eye, FL });
+      draw("table");
+      copy();
+      bind(0, fb.copy.t);
+      use("vase", { M, T: 0, eye, FL, px: [1 / SW, 1 / SH_], back: 1, wl: 0.6 });
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.BACK);
+      gl.depthMask(false);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      draw("vase");
+      copy();
+      bind(0, fb.copy.t);
+      gl.disable(gl.BLEND);
+      gl.cullFace(gl.FRONT);
+      gl.depthMask(true);
+      set({ back: 0 });
+      draw("vase");
+      gl.disable(gl.CULL_FACE);
+      gl.depthMask(false);
+      gl.enable(gl.BLEND);
+      use("pt", { M, ps, t, blur, kind: 0 });
+      gl.bindVertexArray(va.light);
+      gl.drawArrays(gl.POINTS, 0, cnt.light);
+      set({ kind: 2 });
+      gl.bindVertexArray(va.mote);
+      gl.drawArrays(gl.POINTS, 0, cnt.mote);
+      use("flame", { M, FL, rt: V3.norm([cam.e[2], 0, -cam.e[0]]) });
+      gl.bindVertexArray(va.none);
+      CANDLES.forEach((c, i) => {
+        set({ at: [c[0], c[3] + 0.035, c[1]], sz: 0.105, t: t + i * 7 });
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      });
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+      gl.disable(gl.DEPTH_TEST);
+      // сяйво
+      const pass = (o, n, u, ...T) => {
+        into(o);
+        T.forEach((x, i) => bind(i, x.t || x));
+        use(n, u);
+        tri();
+      };
+      pass(fb.b1, "down", { T: 0, px: [1 / SW, 1 / SH_] }, fb.scene);
+      pass(fb.b2, "blur", { T: 0, d: [1 / fb.b1.w, 0] }, fb.b1);
+      pass(fb.b1, "blur", { T: 0, d: [0, 1 / fb.b1.h] }, fb.b2);
+      pass(fb.c1, "blur", { T: 0, d: [1 / fb.c1.w, 0] }, fb.b1);
+      pass(fb.c2, "blur", { T: 0, d: [0, 1 / fb.c1.h] }, fb.c1);
+      pass(fb.ldr, "tone", { T: 0, G: 1, G2: 2 }, fb.scene, fb.b1, fb.c2);
+      const a = flip ? fb.g0 : fb.g1,
+        b = flip ? fb.g1 : fb.g0;
+      flip ^= 1;
+      pass(b, "pick", { T: 0, V: 1, O: 2, grid: [GC, GR], NG: PICK }, fb.ldr, tx.cov, a);
+      into(null);
+      bind(0, fb.ldr.t);
+      bind(1, b.t);
+      bind(2, tx.atlas);
+      bind(3, tx.code);
+      use("final", {
+        T: 0,
+        I: 1,
+        A: 2,
+        K: 3,
+        cell: [cw, ch],
+        grid: [GC, GR],
+        H: cv.height,
+        rev: still ? 1 - dis : min(1, max(0, (t - 0.9) / 2.6)) * (1 - dis),
+        ink: DBG.ink ?? 1,
+      });
+      tri();
+    };
+
+    const pts = new Map();
+    let moved = 0,
+      pinch = 0,
+      downAt = 0;
+    const loop = (now) => {
+      if (DBG.frames !== undefined && DBG.frames-- <= 0) {
+        document.title = "done";
+        return;
+      }
+      requestAnimationFrame(loop);
+      if (lost) return;
+      const raw = now - last;
+      last = now;
+      const dt = DBG.frames !== undefined ? 0 : min(0.08, raw / 1000);
+      if (!still) t += dt;
+      if (dying) {
+        dis += dt / 1.6;
+        if (dis >= 1) {
+          dis = 0;
+          dying = false;
+          t = still ? 16 : 0.2;
+          PANEL.reset();
+          yaw = vel = 0;
+          free = still;
+          want.z = 1;
+          look = null;
+        }
+        dirty = true;
+      }
+      if (!pts.size && abs(vel) > 0.001) {
+        yaw += vel * dt;
+        vel *= Math.exp(-dt * 1.8);
+        dirty = true;
+      }
+      place(dt);
+      PANEL.tick(dt, t, still);
+      if (!still || dirty) {
+        dirty = false;
+        render();
+      }
+      // якщо телефон не встигає, зменшуємо внутрішню роздільність; символи лишаються ті самі
+      if (DBG.frames === undefined && raw < 400 && ++seen > 40) {
+        avg = avg ? avg * 0.95 + raw * 0.05 : raw;
+        if (avg > 42 && tier < TIERS.length - 1) {
+          tier++;
+          avg = 0;
+          seen = 0;
+          layout();
+        }
+      }
+      if (t > 13.5 && t < 13.7) hint.style.opacity = 1;
+      if (t > 20 && t < 20.2) hint.style.opacity = 0;
+    };
+    const again = () => {
+      if (!dying) {
+        dying = true;
+        hint.style.opacity = 0;
+      }
+    };
+    const ray = (x, y) => {
+      const r = cv.getBoundingClientRect(),
+        X = (((x - r.left) / r.width) * 2 - 1) * tanX,
+        Yy = (1 - ((y - r.top) / r.height) * 2) * tanY,
+        { e, g } = cam,
+        z = V3.norm(V3.sub(e, g)),
+        a = V3.norm(V3.cross([0, 1, 0], z)),
+        b = V3.cross(z, a),
+        d = V3.norm(V3.sub(V3.add(V3.mul(a, X), V3.mul(b, Yy)), z));
+      const o = V3.sub(e, BC),
+        B = V3.dot(o, d),
+        C = V3.dot(o, o) - 0.92 * 0.92,
+        D = B * B - C;
+      const k = D > 0 ? -B - sqrt(D) : (0.35 - e[2]) / d[2];
+      return V3.add(e, V3.mul(d, k));
+    };
+    const span = () => {
+      const [a, b] = [...pts.values()];
+      return hypot(a.x - b.x, a.y - b.y);
+    };
+    cv.addEventListener("pointerdown", (e) => {
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+      if (pts.size === 1) {
+        moved = 0;
+        downAt = e.timeStamp;
+        vel = 0;
+      } else {
+        moved = 99;
+        pinch = span();
+      }
+      try {
+        cv.setPointerCapture(e.pointerId);
+      } catch {}
+    });
+    cv.addEventListener("pointermove", (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p.x,
+        dy = e.clientY - p.y,
+        s = max(0.004, (e.timeStamp - p.t) / 1000);
+      p.x = e.clientX;
+      p.y = e.clientY;
+      p.t = e.timeStamp;
+      if (pts.size > 1) {
+        const n = span();
+        if (!free) {
+          free = true;
+          look = cam.g.slice();
+          want.z = zoom;
+        }
+        if (want.z <= 1.001) {
+          const [a, b] = [...pts.values()];
+          want.g = ray((a.x + b.x) / 2, (a.y + b.y) / 2);
+        }
+        want.z = max(1, min(3.8, (want.z * n) / max(20, pinch)));
+        pinch = n;
+        dirty = true;
+        return;
+      }
+      moved += abs(dx) + abs(dy);
+      if (moved > 8) {
+        const k = 0.008 / sqrt(zoom);
+        yaw += dx * k;
+        vel = vel * 0.6 + 0.4 * max(-5, min(5, (dx * k) / s));
+        dirty = true;
+      }
+    });
+    const lift = (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+      pts.delete(e.pointerId);
+      if (pts.size) return;
+      if (moved <= 8 && e.type === "pointerup" && e.timeStamp - downAt < 500) {
+        if (free && want.z > 1.05) want.z = 1;
+        else {
+          want.g = ray(e.clientX, e.clientY);
+          want.z = 2.7;
+          if (!free) look = cam.g.slice();
+          free = true;
+        }
+        vel = 0;
+        dirty = true;
+      } else if (e.timeStamp - p.t > 90) vel = 0;
+    };
+    cv.addEventListener("pointerup", lift);
+    cv.addEventListener("pointercancel", lift);
+    document.getElementById("re").addEventListener("click", again);
+    document.getElementById("code").addEventListener("click", (e) => {
+      const on = document.body.classList.toggle("code");
+      e.currentTarget.setAttribute("aria-pressed", on);
+    });
+    addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") vel = -1.2;
+      if (e.key === "ArrowRight") vel = 1.2;
+    });
+    cv.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      lost = true;
+    });
+    cv.addEventListener("webglcontextrestored", () => {
+      setup();
+      layout();
+      lost = false;
+      dirty = true;
+    });
+    setup();
+    layout();
+    place(0);
+    const ro = new ResizeObserver(() => {
+      if (
+        !lost &&
+        (cv.width !== Math.round(cv.clientWidth * min(max(devicePixelRatio || 1, 2), 3)) ||
+          cv.height !== Math.round(cv.clientHeight * min(max(devicePixelRatio || 1, 2), 3)))
+      ) {
+        layout();
+        dirty = true;
+      }
+    });
+    ro.observe(cv);
+    requestAnimationFrame(loop);
+  };
+  if (!gl) fail("Потрібен браузер із WebGL2 (iOS 15 або новіша).");
+  else
+    try {
+      main();
+    } catch (e) {
+      fail("Не вдалося запустити: " + e.message);
+      console.error(e.message);
+    }
 }
 </script>
 </body></html>
