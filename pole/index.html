@@ -123,16 +123,16 @@ void main(){int k=gl_VertexID>>1;float s=min(1.,float(k)/4.),sd=float(gl_VertexI
 SH.green=HEAD+NOISE+AIR+`in vec3 P,N,C;out vec4 o;void main(){vec3 n=normalize(N);if(dot(n,eye-P)<0.)n=-n;vec3 c=shade(normalize(n+vec3(0,.5,0)),C,.85,1.);c+=C*SC*pow(max(0.,dot(normalize(P-eye),SUN)),4.)*.6;o=vec4(haze(c,P,1.),1);}`;
 
 const LANDS_V=HEAD+NOISE+FIELD+`layout(location=0)in vec2 a;uniform mat4 M;out vec3 P,N;out float G;void main(){float e=.15;P=vec3(a.x,hill(a),a.y);N=normalize(vec3(hill(a-vec2(e,0))-hill(a+vec2(e,0)),2.*e,hill(a-vec2(0,e))-hill(a+vec2(0,e))));G=0.;gl_Position=M*vec4(P,1);}`;
-SH.ground=HEAD+NOISE+FIELD+AIR+`in vec3 P,N;in float G;uniform float OP;out vec4 o;void main(){vec2 p=P.xz;float d=length(P-eye);float gu=gust(p);float a=ns(vec2(p.x*9.+gu*1.5,p.y*2.2)),b=ns(vec2(p.x*26.,p.y*5.)),l=ns(p*.30+3.);
+SH.ground=HEAD+NOISE+FIELD+AIR+`in vec3 P,N;in float G;uniform float OP;out vec4 o;void main(){vec2 p=P.xz;float d=length(P-eye);float gu=gust(p);float nr=sm(16.,5.,d);float a=mix(.5,ns(vec2(p.x*9.+gu*1.5,p.y*2.2)),.25+.75*nr),b=mix(.5,ns(vec2(p.x*26.,p.y*5.)),nr),l=ns(p*.30+3.);
  vec3 c=mix(vec3(.018,.055,.016),vec3(.070,.29,.050),a*.55+b*.45);c=mix(c,vec3(.13,.36,.07),l*.35);c*=.42+.90*gu*sm(3.,12.,d);c*=mix(.42,1.,sm(3.,16.,d));
  vec3 r=shade(normalize(N+vec3((b-.5)*.7,0.,(a-.5)*.7)),c,.6,.9);r+=c*SC*pow(max(0.,dot(normalize(P-eye),SUN)),3.)*.55;
  // зовсім далекі квіти: білий пил на схилі
- vec2 q=p*vec2(2.7,1.5),i=floor(q),f=fract(q)-.5;f-=(vec2(h1(i+3.),h1(i+9.))-.5)*.5;float w=sm(.34,.16,length(f*vec2(1.,.75)))*step(.42,h1(i))*sm(22.,30.,d)*sm(.25,.6,ns(p*.33+11.));r=mix(r,(SA*.9+SC*.35)*mix(.35,1.,OP),w*.8);
+ r=mix(r,(SA*.9+SC*.35)*mix(.35,1.,OP),sm(24.,34.,d)*sm(.42,.70,ns(p*vec2(.33,.5)+11.))*.34);
  o=vec4(haze(r,P,1.),1);}`;
-const FAR_V=HEAD+NOISE+FIELD+`layout(location=1)in vec4 i0;layout(location=2)in vec4 i1;uniform mat4 M;uniform float OP,ps;out vec3 P;out vec4 K;void main(){vec2 g=i0.xy;vec2 w=wind(g,i1.z);P=bend(vec3(g.x,hill(g),g.y),w,i0.z,1.);float dl=.10+.62*sm(0.,1.,length(g-vec2(0,2.))/30.)+.22*i1.z;float op=sm(dl,dl+.26,OP*1.22);K=vec4(i1.w,i1.z,op,w.x);gl_Position=M*vec4(P,1);gl_PointSize=max(1.5,2.1*i0.w*mix(.62,1.,op)*ps/gl_Position.w);}`;
-SH.far=HEAD+NOISE+AIR+`in vec3 P;in vec4 K;out vec4 o;void main(){vec2 p=gl_PointCoord*2.-1.;p.y=-p.y;p.y+=p.x*K.w*1.2;vec2 q=p/vec2(1.,mix(.95,.64,K.z));q.x/=mix(.55,1.,K.z);float r=length(q),an=atan(q.y,q.x);if(r>.84+.16*cos(an*9.+K.y*50.))discard;
+const FAR_V=HEAD+NOISE+FIELD+`layout(location=1)in vec4 i0;layout(location=2)in vec4 i1;uniform mat4 M;uniform float OP,ps;out vec3 P;out vec4 K;out float Z;void main(){vec2 g=i0.xy;vec2 w=wind(g,i1.z);P=bend(vec3(g.x,hill(g),g.y),w,i0.z,1.);float dl=.10+.62*sm(0.,1.,length(g-vec2(0,2.))/30.)+.22*i1.z;float op=sm(dl,dl+.26,OP*1.22);K=vec4(i1.w,i1.z,op,w.x);gl_Position=M*vec4(P,1);gl_PointSize=max(1.5,2.1*i0.w*mix(.62,1.,op)*ps/gl_Position.w);Z=sm(9.,24.,length(g-vec2(0,4.)));}`;
+SH.far=HEAD+NOISE+AIR+`in vec3 P;in vec4 K;in float Z;out vec4 o;void main(){vec2 p=gl_PointCoord*2.-1.;p.y=-p.y;p.y+=p.x*K.w*1.2;vec2 q=p/vec2(1.,mix(.95,.64,K.z));q.x/=mix(.55,1.,K.z);float r=length(q),an=atan(q.y,q.x);if(r>.84+.16*cos(an*9.+K.y*50.))discard;
  vec3 al=vec3(1.0,.96,.90)*(.80+.20*cos(an*9.+K.y*50.));if(K.x>1.5)al=vec3(.95,.05,.022);else if(K.x>.5)al=vec3(.10,.22,1.);al*=mix(vec3(.62,.75,.45),vec3(1),K.z);float ao=mix(.55,1.,sm(.15,.8,r));vec3 c=al*(SA*.86+SC*(.26+.30*sm(-.2,.8,q.y)))*ao;
- float m=length((p-vec2(0,.05))/vec2(.33,.25));if(m<1.&&K.z>.4&&K.x<.5)c=mix(vec3(1.,.62,.03),vec3(.95,.36,.01),m)*(SA*.6+SC*.5);o=vec4(haze(c,P,1.),1);}`;
+ float m=length((p-vec2(0,.05))/vec2(.33,.25));if(m<1.&&K.z>.4&&K.x<.5)c=mix(vec3(1.,.62,.03),vec3(.95,.36,.01),m)*(SA*.6+SC*.5)*mix(vec3(1),vec3(1.,1.15,2.),Z);c=mix(c,vec3(.16,.30,.09)*(SA+SC*.6),.12+.38*Z);o=vec4(haze(c,P,1.),1);}`;
 
 /* --- небо: ніч, світанок, ранок --- */
 SH.cloud=HEAD+NOISE+`in vec2 uv;out vec4 o;float D(vec2 p){float w=fbm(p*1.1+3.);float a=fbm(p*vec2(1.,1.5)+w*1.3);return sm(.40,.62,a*.92+.14*(fbm(p*5.)-.5));}
@@ -188,6 +188,8 @@ SH.tone=HEAD+NOISE+`in vec2 uv;uniform sampler2D T,G,G2,Z,F,Y;uniform float dof,
  c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.18);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.05)),1);}`;
 SH.down=SH.down.replace('smoothstep(.28,1.1,l)','smoothstep(.75,1.7,l)');
 SH.final=SH.final.replace('s*.37','s*.25').replace('v=v*(1.85-.68*l)','v=max(vec3(0.),mix(vec3(dot(v,vec3(.3,.55,.15))),v,1.28))*(1.66-.52*l)');
+SH.pick=SH.pick.replace('*(.45+1.5*lv)','*(.25+.55*lv)').replace('if(g==last)e-=.16','if(g==last)e-=.22');
+SH.final=SH.final.replace('uniform float dk;','uniform float dk;uniform sampler2D Z;').replace(' vec3 v=mix(s,m,.25);',' float zd=2.*.08*90./(90.08-(texture(Z,uv).r*2.-1.)*89.92),fa=smoothstep(4.5,14.,zd);vec3 v=mix(s,m,.25);').replace('vec3 c=mix(s*.25,','vec3 c=mix(s*mix(.34,.66,fa),').replace('*(1.66-.52*l)','*mix(1.60-.48*l,1.22-.18*l,fa)');
 </script>
 <script id="src-geo">
 const V3 = {
@@ -479,14 +481,20 @@ function plantField(wide) {
         k = patch(px, pz),
         pick = rnd(),
         s = rnd();
-      if (k < 0.37 + 0.1 * pick) continue;
+      if (k < 0.37 + 0.1 * pick + 0.13 * sstep(7, 16, d))
+        continue;
       if (
         hypot(px - HERO.x, (pz - HERO.z) * 0.8) < 0.47 ||
         (pz > HERO.z - 0.1 && abs(px) < 0.4)
       )
         continue;
-      const type =
-        pick > 0.965 ? 2 : pick > 0.925 ? 1 : 0; // зрідка мак або волошка
+      const rare = d > 9 ? 0.02 : 0,
+        type =
+          pick > 0.965 + rare
+            ? 2
+            : pick > 0.925 + 2 * rare
+              ? 1
+              : 0; // зрідка мак або волошка
       const one = [
         px,
         pz,
@@ -1167,7 +1175,7 @@ const SOUND = (() => {
       cv.width = w;
       cv.height = h;
       const unit = min(w / 2.04, h / 3.15);
-      cw = max(7, Math.round(unit / 54), Math.ceil(w / 300));
+      cw = max(6, Math.round(unit / (w > h ? 70 : 58)), Math.ceil(w / 380));
       ch = Math.round(cw * 1.5);
       GC = Math.ceil(w / cw);
       GR = Math.ceil(h / ch);
@@ -2153,12 +2161,13 @@ const SOUND = (() => {
       flip ^= 1;
       pass(b, "pick", { T: 0, V: 1, O: 2, grid: [GC, GR], NG: PICK }, fb.ldr, tx.cov, a);
       into(null);
-      [fb.ldr.t, b.t, tx.atlas, tx.code].forEach((x, i) => bind(i, x));
+      [fb.ldr.t, b.t, tx.atlas, tx.code, tx.depth].forEach((x, i) => bind(i, x));
       use("final", {
         T: 0,
         I: 1,
         A: 2,
         K: 3,
+        Z: 4,
         cell: [cw, ch],
         grid: [GC, GR],
         H: cv.height,
