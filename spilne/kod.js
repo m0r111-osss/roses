@@ -44,7 +44,7 @@ function Kod(S) {
     return { p, u };
   }
   function texture(w, h, data, { f = gl.RGBA8, filter = gl.NEAREST, wrap = gl.CLAMP_TO_EDGE } = {}) {
-    const t = gl.createTexture(), fl = f === gl.RGBA32F; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    const t = gl.createTexture(), fl = f === gl.RGBA32F || f === gl.RGBA16F; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, f, w, h, 0, gl.RGBA, fl ? gl.FLOAT : gl.UNSIGNED_BYTE, data);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t;
   }
