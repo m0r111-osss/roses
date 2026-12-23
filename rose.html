@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Одна троянда</title>
+<meta name="claude:search" content="Об'ємна троянда, намальована кодом. Її можна крутити пальцем, розкривати повзунком від бутона до повної квітки, міняти колір і перемикати місячну ніч на день. Темне розмите тло саду, м'яке світло на пелюстках. A procedural 3D rose viewer, WebGL flower.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--ink:#f3e6ea;--plate:rgba(10,14,24,.66)}
+:root.day{color-scheme:light;--ink:#2a1c1f;--plate:rgba(250,246,238,.82)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#070a14;color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#rose{touch-action:none;cursor:grab}
+form{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(440px,calc(100vw - 24px));background:var(--plate);border-radius:22px;padding:10px 16px}
+label{display:flex;align-items:center;gap:12px;height:44px}
+input{flex:1;height:44px;accent-color:#c2183a}
+div{display:flex;justify-content:space-between;align-items:center}
+button{font:inherit;color:inherit;background:none;border:0;height:44px;padding:0 6px;cursor:pointer}
+#colors button{width:44px;display:grid;place-items:center;padding:0}
+i{width:26px;height:26px;border-radius:50%;outline:2px solid transparent;outline-offset:3px}
+[aria-pressed=true] i{outline-color:var(--ink)}
+:focus-visible{outline:2px solid #ff8fa8;border-radius:8px}
+#err{position:fixed;inset:40% 20px auto;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="rose" role="img" aria-label="Троянда. Потягніть, щоб повернути"></canvas>
+<form onsubmit="return false">
+<label for="open">Бутон <input id="open" type="range" min="0" max="1" step=".01" value=".85"> Квітка</label>
+<div id="colors"></div>
+<div><button type="button" id="next">Інша троянда</button><button type="button" id="sky">Увімкнути день</button></div>
+</form>
+<p id="err" hidden>Цей браузер не підтримує WebGL2, тому троянду не намалювати.</p>
+<script src="rose.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('rose'),bg=$('bg'),NAMES={crimson:'Червона',blush:'Рожева',ivory:'Кремова',coral:'Коралова',mauve:'Лілова'};
+const o={seed:2,color:'crimson',open:.85,night:1,yaw:0,pitch:.16};
+let rose,queued=0;
+const draw=()=>{if(!queued)queued=requestAnimationFrame(()=>{queued=0;rose.draw(o)})};
+function back(){ // розмите тло саду: м'які плями світла без фільтрів
+  const w=bg.width=innerWidth,h=bg.height=innerHeight,g=bg.getContext('2d'),n=o.night,l=g.createLinearGradient(0,0,0,h);
+  (n?['#0d1730','#0b1a26','#05090c']:['#dfe9d2','#a8c08c','#4f6f43']).forEach((c,i)=>l.addColorStop(i/2,c));g.fillStyle=l;g.fillRect(0,0,w,h);
+  const spot=(x,y,r,c,a,hard)=>{const s=g.createRadialGradient(x,y,0,x,y,r);s.addColorStop(0,`rgba(${c},${a})`);s.addColorStop(hard,`rgba(${c},${a*.8})`);s.addColorStop(1,`rgba(${c},0)`);g.fillStyle=s;g.fillRect(x-r,y-r,r*2,r*2)};
+  let k=5;const q=()=>(k=(k*16807)%2147483647)/2147483647,m=Math.max(w,h);
+  for(let i=0;i<46;i++)spot(q()*w,h*(.3+q()*.8),m*(.06+q()*.14),n?['12,40,38','8,24,30','22,48,52'][i%3]:['92,132,70','150,180,104','58,96,56'][i%3],.42,.3);
+  if(n){spot(w*.12,h*.08,m*.5,'120,150,220',.3,.02);for(let i=0;i<16;i++)spot(q()*w,h*(.05+q()*.6),m*(.008+q()*.022),'150,180,230',.05+q()*.09,.8)}
+  else{spot(w*.15,h*.05,m*.6,'255,246,214',.75,.05);for(let i=0;i<20;i++)spot(q()*w,h*(.03+q()*.6),m*(.012+q()*.03),'255,252,226',.1+q()*.16,.8)}
+}
+function fit(){const d=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*d;cv.height=innerHeight*d;back();if(rose)draw()}
+$('colors').innerHTML=Object.entries(NAMES).map(([k,n])=>`<button type="button" data-k="${k}" title="${n}" aria-label="${n}" aria-pressed="${k===o.color}"><i style="background:${Rose.colors[k].col}"></i></button>`).join('');
+$('colors').onclick=e=>{const b=e.target.closest('button');if(!b)return;o.color=b.dataset.k;for(const x of $('colors').children)x.setAttribute('aria-pressed',x===b);draw()};
+$('open').oninput=e=>{o.open=+e.target.value;draw()};
+$('next').onclick=()=>{o.seed=1+Math.random()*9999|0;draw()};
+$('sky').onclick=()=>{o.night=o.night?0:1;document.documentElement.classList.toggle('day',!o.night);$('sky').textContent=o.night?'Увімкнути день':'Увімкнути ніч';back();draw()};
+let p=null;
+cv.onpointerdown=e=>{p=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!p)return;o.yaw-=(e.clientX-p[0])*.008;o.pitch=Math.min(1.2,Math.max(-.35,o.pitch+(e.clientY-p[1])*.006));p=[e.clientX,e.clientY];draw()};
+cv.onpointerup=cv.onpointercancel=()=>{p=null};
+try{rose=new Rose(cv)}catch(e){console.error(e);$('err').hidden=false}
+addEventListener('resize',fit);fit();
+}
+</script>
+</body>
+</html>
