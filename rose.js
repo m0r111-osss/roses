@@ -122,8 +122,31 @@ function tube(mesh, curve, r0, r1, tone) {
   }, 10, 36, 2, tone);
 }
 
+// гілка з листям: складні листки віялом, обличчям до глядача
+function sprig(m, q) {
+  const n = 15;
+  for (let k = 0; k < n; k++) {
+    const a = k * GOLD + q() * .6, far = .62 * Math.sqrt(k / n), c = [Math.cos(a) * far, Math.sin(a) * far, (q() - .5) * .7 - far * .3];
+    const out = norm([Math.cos(a), Math.sin(a), (q() - .45) * .9]), up = norm([(q() - .5) * .9, .35 + q() * .4, .8]), L = (.3 + .26 * k / n) * (.9 + q() * .4), side = norm(cross(out, up));
+    const rach = v => add(add(c, out, v * L), [0, -v * v * .16, 0]);
+    tube(m, rach, .02, .011, .5);
+    const z = .42 + q() * .14;
+    leaflet(m, rach(1), norm(sub(rach(1), rach(.85))), up, z, q);
+    for (const [v, s] of [[.62, .84], [.24, .68]]) for (const d of [-1, 1]) leaflet(m, rach(v), norm(add(add(out, side, d * 1.25), up, -.1 + q() * .25)), up, z * s, q);
+  }
+}
+
+function grass(m, q) {
+  for (let k = 0; k < 46; k++) {
+    const x = (q() - .5) * 1.5, z = (q() - .5) * .9, H = (.7 + q() * 1.5) * (1 - Math.abs(x) * .35), bx = x * .5 + (q() - .5) * .9, bz = (q() - .5) * .7, w = .022 + q() * .022, a = q() * 3.1;
+    m.surface((u, v) => [x + bx * v * v * H * .6 + Math.cos(a) * u * w * (1 - v ** 2.2), -1.3 + v * H * (1 - .16 * v * Math.abs(bx)), z + bz * v * v * H * .6 + Math.sin(a) * u * w * (1 - v ** 2.2)], 2, 12, 3, q());
+  }
+}
+
 function build(o) {
   const q = random(o.seed * 7919 + 13), m = new Mesh();
+  if (o.kind === 'sprig') { sprig(m, q); return m; }
+  if (o.kind === 'grass') { grass(m, q); return m; }
   const axis = norm([Math.sin(o.turn) * o.nod, 1, Math.cos(o.turn) * o.nod]), [bx, by, bz] = basis(axis);
   const put = p => add(add([bx[0] * p[0], bx[1] * p[0], bx[2] * p[0]], by, p[2]), bz, p[1]);
   petals(m, o, q, put);
@@ -179,7 +202,8 @@ void main(){
     a=gCol*(.75+.5*tone)*(.85+.3*noise(vec2(u*9.,v*22.+tone*30.)));a=mix(a,gCol*vec3(2.,1.9,1.5),max(rib*.7,side*.35));
     a=mix(a,a*vec3(1.35,1.2,1.25)+.012,back);a=mix(a,vec3(.16,.03,.03),smoothstep(.93,1.,s)*.45);
     n=normalize(n+side*.12*cross(n,V));trans=.5;tc=a*vec3(1.3,1.5,.6);gloss=.3*(1.-back);sheen=.25;
-  }else{a=mix(gCol*1.25,vec3(.2,.05,.035),.12+.3*smoothstep(.6,1.,tone)*v);trans=.12;tc=a;gloss=.12;sheen=.4;}
+  }else if(mat>2.5){a=gCol*mix(vec3(.5,.6,.6),vec3(2.1,1.5,1.1),v)*(.7+.6*tone);trans=.6;tc=a*vec3(1.2,1.3,.6);gloss=.06;sheen=.3;}
+  else{a=mix(gCol*1.25,vec3(.2,.05,.035),.12+.3*smoothstep(.6,1.,tone)*v);trans=.12;tc=a;gloss=.12;sheen=.4;}
   vec3 sum=vec3(0),amb=vec3(0),spec=vec3(0);float ao=0.;vec3 q=P+n*.014;
   for(int i=0;i<${LIGHTS};i++){
     vec3 s=vec3(dot(q,X[i]),dot(q,Y[i]),dot(q,Z[i]))/${REACH};float vis=1.;
@@ -201,9 +225,10 @@ void main(){
 }`;
 
 /* ---------- світло ---------- */
-function lights(night) {
+function lights(night, side) {
   const mix = (a, b) => a.map((x, i) => lerp(b[i], x, night)), out = [];
-  const key = norm(mix([-.72, .78, -.12], [-.55, .95, .55])), [x, y] = basis(key);
+  const key = norm(mix([-.72, .78, -.12], [-.55, .95, .55])); key[0] *= side; // side: 1 світло зліва, -1 справа
+  const [x, y] = basis(key);
   const kc = mix([1.5, 1.62, 2.1], [1.75, 1.5, 1.14]);
   for (let i = 0; i < KEY; i++) { const r = Math.sqrt((i + .5) / KEY) * .16, a = i * GOLD; out.push([norm(add(add(key, x, Math.cos(a) * r), y, Math.sin(a) * r)), kc.map(c => c / KEY)]); }
   const n = LIGHTS - KEY;
@@ -219,7 +244,7 @@ function lights(night) {
 /* ---------- рендер ---------- */
 class Rose {
   static colors = COLORS;
-  static defaults = { seed: 1, color: 'crimson', open: .85, night: 1, yaw: 0, pitch: .12, nod: .62, turn: .3, stem: 4.2, leaves: 4, zoom: 1.2, lookY: -.95 };
+  static defaults = { seed: 1, color: 'crimson', open: .85, night: 1, yaw: 0, pitch: .12, nod: .62, turn: .3, stem: 4.2, leaves: 4, zoom: 1.2, lookY: -.95, side: 1 };
   constructor(canvas) {
     this.canvas = canvas;
     const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
@@ -239,16 +264,16 @@ class Rose {
   draw(options = {}) {
     const o = { ...Rose.defaults, ...options }, gl = this.gl, c = COLORS[o.color] || o.color;
     // форма перебудовується лише тоді, коли змінилася
-    const shape = [o.seed, o.open, o.nod, o.turn, o.stem, o.leaves].join();
+    const shape = [o.kind, o.seed, o.open, o.nod, o.turn, o.stem, o.leaves].join();
     if (shape !== this.shape) {
       const m = build(o); this.shape = shape; this.count = m.i.length; this.lit = null;
       gl.bindBuffer(gl.ARRAY_BUFFER, this.vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.v), gl.DYNAMIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(m.i), gl.DYNAMIC_DRAW);
     }
     // світло стоїть на місці відносно глядача, тому обертаємо його разом із камерою
     const cy = Math.cos(o.yaw), sy = Math.sin(o.yaw), spin = d => [d[0] * cy + d[2] * sy, d[1], -d[0] * sy + d[2] * cy];
-    const litKey = o.night + ',' + o.yaw;
+    const litKey = [o.night, o.yaw, o.side].join();
     if (litKey !== this.lit) {
-      this.lit = litKey; const L = lights(o.night).map(([d, col]) => [basis(spin(d)), col]); this.L = L;
+      this.lit = litKey; const L = lights(o.night, o.side).map(([d, col]) => [basis(spin(d)), col]); this.L = L;
       gl.useProgram(this.shadow); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, TILE * COLS, TILE * ROWS); gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
       L.forEach(([[X, Y, Z]], i) => { gl.uniform3fv(this.u(this.shadow, 'X'), X); gl.uniform3fv(this.u(this.shadow, 'Y'), Y); gl.uniform3fv(this.u(this.shadow, 'Z'), Z);
