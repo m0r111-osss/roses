@@ -1,7 +1,9 @@
 /* garden.js: об'ємний сад на WebGL2.
  * Усе, що росте, це тисячі маленьких зображень (atlas.js, зроблені з rose.js), розставлених у справжньому
  * 3D-просторі й відсортованих за глибиною. Різкість падає вдалині та зовсім близько, як в об'єктиві.
- * Небо, місяць, хмари, земля й кам'яна стежка рахуються в шейдері. */
+ * Небо, місяць, хмари, земля й кам'яна стежка рахуються в шейдері.
+ * Готовий кадр складається із символів: для кожної клітинки шукаємо знак, найближчий за формою до картинки,
+ * а на початку сад проростає з власного коду. */
 (function () {
 'use strict';
 const $ = i => document.getElementById(i), cv = $('c');
@@ -60,16 +62,16 @@ void main(){
     c=mix(c,haze(d),1.-exp((-t*t*.0032-t*.012)*mix(1.,.42,uDay)));
   }else{
     float y=max(d.y,0.);c=mix(uHor,uZen,pow(smoothstep(0.,.75,y),.62));
-    float od=max(dot(d,uOrb),0.);c+=uGlow*(pow(od,7.)*.28+pow(od,60.)*.5+pow(od,700.)*.5);
+    float od=max(dot(d,uOrb),0.);c+=uGlow*(pow(od,7.)*.28+pow(od,60.)*.5+pow(od,700.)*.5)*mix(1.,.5,uDay);
     // зорі
     if(uStars>.01){vec2 g=vec2(atan(d.x,-d.z),asin(d.y))*46.;for(int k=0;k<2;k++){vec2 i=floor(g),r=h2(i+float(k)*9.);float z=h1(i+4.4+float(k)),s=smoothstep(.09,.0,length(fract(g)-.2-.6*r))*smoothstep(.72,1.,z);c+=s*uStars*(.55+.45*sin(uTime*(1.+z*2.)+z*40.))*mix(vec3(.7,.8,1.),vec3(1.,.86,.75),r.x)*1.1;g*=1.9;}}
     // місяць
     vec3 mx=normalize(cross(vec3(0,1,0),uMoon)),my=cross(uMoon,mx);vec2 m=vec2(dot(d,mx),dot(d,my))/uOrbR;float r=length(m);
-    if(dot(d,uMoon)>0.&&r<1.05){float sea=fbm(m*1.7+vec2(3.1,1.7)),cr=ns(m*9.+4.);vec3 mc=mix(vec3(1.,.98,.92),vec3(.2,.24,.36),smoothstep(.3,.72,sea)*.85)*(.84+.26*cr)*(1.-.35*r*r);c=mix(c,mc*2.6,smoothstep(1.02,.97,r));}
-    float sd=acos(clamp(dot(d,uSun),-1.,1.))/uOrbR;c+=uDay*(vec3(1.,.93,.72)*smoothstep(1.02,.8,sd)*9.+vec3(1.,.72,.34)*exp(-sd*.8)*1.1);
+    if(dot(d,uMoon)>0.&&r<1.05){float sea=fbm(m*1.7+vec2(3.1,1.7)),cr=ns(m*9.+4.);vec3 mc=mix(vec3(1.,.98,.92),vec3(.1,.13,.22),smoothstep(.34,.68,sea)*.66)*(.84+.26*cr)*(1.-.4*r*r);c=mix(c,mc*1.5,smoothstep(1.02,.97,r));}
+    float sd=acos(clamp(dot(d,uSun),-1.,1.))/uOrbR;c+=uDay*vec3(1.,.62,.2)*exp(-sd*1.5)*.7;c=mix(c,mix(vec3(1.5,1.05,.36),vec3(1.2,.62,.12),sd*sd),uDay*smoothstep(1.03,.93,sd));
     // хмари
     vec2 cp=d.xz/(y+.16);float f=fbm(cp*.8+vec2(uTime*.008,0.)),k=smoothstep(.46,.82,f)*smoothstep(.02,.2,y);
-    vec3 cc=mix(uHor*.9+uGlow*.06,uHor*1.15+vec3(.12),uDay)+uGlow*pow(od,6.)*.55*(1.2-k);c=mix(c,cc,k*mix(.6,.75,uDay));
+    vec3 cc=mix(uHor*.9+uGlow*.06,uHor*1.15+vec3(.12),uDay)+uGlow*pow(od,6.)*mix(.55,.25,uDay)*(1.2-k);c=mix(c,cc,k*mix(.6,.75,uDay));
     // далекі дерева, що тонуть у серпанку
     float a=atan(d.x,-d.z);
     for(int j=0;j<3;j++){float jf=float(j),H=.085-.018*jf+.055*fbm(vec2(a*(5.+jf*3.)+jf*7.,jf))+.02*ns(vec2(a*(40.+jf*20.),jf+2.));
@@ -126,6 +128,25 @@ void main(){
   k=mix(k,fog,fogk);
   o=vec4(grade(k),1.)*c.a*lum.a;
 }`;
+const FS_PICK = `#version 300 es
+precision highp float;precision highp sampler2D;uniform sampler2D T,V,O;uniform vec2 grid;uniform int NG;out vec4 o;${NOISE}
+void main(){vec2 c=floor(gl_FragCoord.xy);vec4 p[6];float mx=0.;
+  for(int j=0;j<6;j++)for(int i=0;i<4;i++){vec3 s=texture(T,(c+vec2((float(i)+.5)/4.,1.-(float(j)+.5)/6.))/grid).rgb;float l=mix(dot(s,vec3(.42,.42,.2)),max(s.r,max(s.g,s.b)),.75);p[j][i]=l;mx=max(mx,l);}
+  float lv=pow(clamp(mx*1.05,0.,1.),.85),be=1e9,k=lv*.87/(mx+1e-4);int last=int(texelFetch(O,ivec2(c),0).r*255.+.5),best=0;
+  if(mx>.035)for(int g=0;g<NG;g++){float e=0.;for(int j=0;j<6;j++){vec4 d=p[j]*k-texelFetch(V,ivec2(j,g),0);e+=dot(d,d);}e+=h1(c+vec2(float(g)*17.3,float(g)*5.7))*(.45+1.5*lv);if(g==last)e-=.16;if(e<be){be=e;best=g;}}
+  o=vec4(float(best)/255.,0,0,1);}`;
+const FS_GLYPH = `#version 300 es
+precision highp float;precision highp sampler2D;uniform sampler2D T,I,A,K;uniform vec2 cell,grid;uniform float H,rev,dark;out vec4 o;${NOISE}
+vec3 syn(float k){return k<.5?vec3(.62,.70,.86):k<1.5?vec3(1.,.42,.55):k<2.5?vec3(1.,.70,.32):k<3.5?vec3(.52,.86,.52):k<4.5?vec3(.45,.50,.62):vec3(.42,.78,1.);}
+void main(){vec2 p=vec2(gl_FragCoord.x,H-gl_FragCoord.y),cf=floor(p/cell),fc=vec2(cf.x,grid.y-1.-cf.y);ivec2 q=ivec2(p-cf*cell);
+  int g=int(texelFetch(I,ivec2(fc),0).r*255.+.5);vec4 k=texelFetch(K,ivec2(cf),0);int kg=int(k.r*255.+.5),cw=int(cell.x);
+  float a=texelFetch(A,ivec2(g*cw+q.x,q.y),0).r,b=texelFetch(A,ivec2(kg*cw+q.x,q.y),0).r;
+  vec3 s=texture(T,vec2(p.x/cell.x/grid.x,1.-p.y/cell.y/grid.y)).rgb,m=vec3(0);for(int i=0;i<4;i++)m+=texture(T,(fc+.25+.5*vec2(i&1,i>>1))/grid).rgb;m*=.25;
+  float l=max(m.r,max(m.g,m.b));vec3 v=mix(s,m,.25);v=v*(1.85-.68*l)+.05*v/(l+.05);vec3 c=mix(s*.4,min(v,vec3(1.15)),a);
+  vec3 cc=syn(k.g*255.);c+=mix(cc,m/(l+.02),.45)*b*(.17+.34*dark)*(1.-smoothstep(.05,.17,l));   // у темряві проступає сам код
+  // сад розкривається з-під арки назовні
+  float d=length((cf+.5-grid*vec2(.56,.47))*vec2(1.,1.5))/length(grid*vec2(.5,.8)),th=d*.72+h1(cf+3.)*.28,on=smoothstep(th-.035,th+.035,rev*1.08-.04),fl=on*(1.-on)*4.;
+  c=mix(cc*b*(.62+.25*h1(cf*.7+9.)),c,on)+fl*max(a,b)*vec3(1.,.55,.45)*.8;o=vec4(c,1);}`;
 function program(v, f) {
   const p = gl.createProgram();
   for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
@@ -133,7 +154,7 @@ function program(v, f) {
   const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
   return { p, u };
 }
-const back = program(VS_BACK, FS_BACK), spr = program(VS, FS), F = 20, CAP = 9000;
+const back = program(VS_BACK, FS_BACK), spr = program(VS, FS), pick = program(VS_BACK, FS_PICK), glyph = program(VS_BACK, FS_GLYPH), F = 20, CAP = 9000;
 const empty = gl.createVertexArray(), vao = gl.createVertexArray(), buf = gl.createBuffer();
 gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, CAP * F * 4, gl.DYNAMIC_DRAW);
 for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, F * 4, i * 16); gl.vertexAttribDivisor(i, 1); }
@@ -264,16 +285,16 @@ function alive(dt) {
 const drop = s => fall.push({ x: s.c[0] + (Math.random() - .5) * s.r[0] * 1.6, y: s.c[1] + Math.random() * s.r[1], z: s.c[2] + s.r[2] * (.5 + Math.random() * .6), c: PETAL[s.color], v: .22 + Math.random() * .2, w: (Math.random() - .5) * 2, r: Math.random() * 6, ph: Math.random() * 6, a: 1 });
 
 /* ---------- камера ---------- */
-let W, H, scale = Math.min(devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.5 : 1.75), day = 0, goal = 0, lit = null;
+let W, H, day = 0, goal = 0, lit = null;
 const look = { yaw: 0, pitch: 0, walk: 0 }, want = { yaw: 0, pitch: 0, walk: 0 };
 let eye, X, Y, Z, tan, orbDir, orbR, hold = null, touches = new Map();
 const PAL = { // небо, обрій, туман, сяйво
-  night: [[.012, .02, .062], [.06, .085, .19], [.042, .062, .125], [.42, .5, .78]],
+  night: [[.012, .02, .062], [.06, .085, .19], [.042, .062, .125], [.33, .4, .66]],
   dusk: [[.1, .09, .27], [.8, .33, .27], [.42, .23, .27], [1, .5, .3]],
-  day: [[.10, .27, .62], [.44, .60, .72], [.46, .54, .47], [.95, .68, .34]],
+  day: [[.03, .15, .52], [.20, .42, .66], [.36, .46, .42], [.80, .50, .20]],
 };
 function camera() {
-  const tall = H > W, half = (tall ? 27 : 21) * Math.PI / 180; tan = [Math.tan(half) * W / H, Math.tan(half)];
+  const tall = H > W, half = (tall ? 27 : 21) * Math.PI / 180; tan = [Math.tan(half) * W / H * (GC * cw / cv.width), Math.tan(half) * (GR * ch / cv.height)];
   const t = calm ? 0 : time, z = 6.1 - look.walk, x = pathX(z) * .6 + look.yaw * -1.15 + Math.sin(t * .17) * .07, y = 1.52 + look.pitch * .5 + Math.sin(t * .23) * .02;
   eye = [x, y, z]; const yaw = look.yaw * .62 + Math.atan2(-x * .75, 11 - look.walk) * -1, p = (tall ? -.045 : -.05) - look.pitch * .35;
   Z = norm([-Math.sin(yaw) * Math.cos(p), -Math.sin(p), Math.cos(yaw) * Math.cos(p)]); X = norm([Z[2], 0, -Z[0]]); Y = [Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]];
@@ -284,7 +305,8 @@ function camera() {
   orbDir = { moon: dir(up(clamp((.52 - day) / .52))), sun: dir(up(clamp((day - .48) / .52))), rest: dir(el) }; orbDir.now = day < .5 ? orbDir.moon : orbDir.sun;
 }
 const project = d => { const z = -(d[0] * Z[0] + d[1] * Z[1] + d[2] * Z[2]); return [(d[0] * X[0] + d[1] * X[1] + d[2] * X[2]) / z / tan[0], (d[0] * Y[0] + d[1] * Y[1] + d[2] * Y[2]) / z / tan[1], z]; };
-const ray = (px, py) => { const a = (px / W * 2 - 1) * tan[0], b = (1 - py / H * 2) * tan[1]; return norm([0, 1, 2].map(i => X[i] * a + Y[i] * b - Z[i])); };
+const over = () => [cv.width / (GC * cw), cv.height / (GR * ch)]; // сітка трохи більша за екран
+const ray = (px, py) => { const [ox, oy] = over(), a = (px / W * ox * 2 - 1) * tan[0], b = (1 - py / H * oy * 2) * tan[1]; return norm([0, 1, 2].map(i => X[i] * a + Y[i] * b - Z[i])); };
 function hit(px, py) { // найближче: кущ або земля
   const d = ray(px, py); let best = null, T = 1e9;
   for (const s of [...solids, ...mine.filter(m => m.solid && !m.gone).map(m => m.solid)]) {
@@ -295,6 +317,44 @@ function hit(px, py) { // найближче: кущ або земля
   return best;
 }
 
+/* ---------- сітка символів ---------- */
+const DRAWN = ` .,:;'"^~-_=+*<>/\\|()[]{}!?1iltfjrxvczsouneaywkhbdpqmgCJLTYUXZO0QDGSRPAKHNEFBMW23456789%#&$@`, CH = DRAWN + 'іабвгґдеєжзиїйклмнопрстуфхцчшщьюяАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯV`→';
+const TIERS = [[6, 9], [5, 7], [4, 6], [3, 5]]; let tier = matchMedia('(pointer:coarse)').matches ? 1 : 0;
+let cw, ch, GC, GR, SW, SH, fb = {}, flip = 0, rev = 0, clock = 0;
+const lines = (() => { // код саду, розкладений на рядки й пофарбований
+  const RE = /(\/\/.*|\/\*.*?\*\/)|("[^"]*"|'[^']*'|`[^`]*`)|(\d*\.?\d+)|([A-Za-z_$][\w$]*)(\s*\()?|(\s+)|([^\w\s])/g, WORD = /^(const|let|for|if|else|return|function|new|of|continue|break|while)$/;
+  const src = [bush, bloom, world, alive, camera, plant, grow].map(f => f.toString()).join('\n\n').replace(/([;{]) (?=\S)/g, '$1\n').replace(/(\S) }/g, '$1\n}');
+  let deep = 0; return src.split('\n').map(x => { const l = x.trim(), up = (l.match(/[{([]/g) || []).length, dn = (l.match(/[})\]]/g) || []).length; const pad = Math.max(0, deep - (/^[})\]]/.test(l) ? 1 : 0)); deep = Math.max(0, deep + up - dn);
+    const out = [[' '.repeat(Math.min(6, pad)), 0]]; for (const m of l.matchAll(RE)) { if (m[1]) out.push([m[1], 4]); else if (m[2]) out.push([m[2], 3]); else if (m[3]) out.push([m[3], 2]); else if (m[4]) { out.push([m[4], WORD.test(m[4]) ? 1 : m[5] ? 5 : 0]); if (m[5]) out.push([m[5], 0]); } else out.push([m[0], 0]); } return out; });
+})();
+function texture(unit, w, h, data, smoothly) {
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data); const f = smoothly ? gl.LINEAR : gl.NEAREST;
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, f], [gl.TEXTURE_MAG_FILTER, f], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t;
+}
+function target(w, h, smoothly) { const t = texture(2, w, h, null, smoothly), b = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return { t, b }; }
+function layout() {
+  const d = clamp(devicePixelRatio || 1, 2, 3); cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+  cw = Math.max(6, Math.round(Math.min(cv.width / 2.04, cv.height / 3.15) / (W > H ? 74 : 60)), Math.ceil(cv.width / 380)); ch = Math.round(cw * 1.5); GC = Math.ceil(cv.width / cw); GR = Math.ceil(cv.height / ch);
+  const a = document.createElement('canvas'), x = a.getContext('2d', { willReadFrequently: true }); a.width = cw * CH.length; a.height = ch;
+  x.fillStyle = '#000'; x.fillRect(0, 0, a.width, ch); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `bold ${(cw * 1.8).toFixed(1)}px Menlo,"SF Mono","DejaVu Sans Mono",Consolas,monospace`;
+  [...CH].forEach((s, i) => { x.save(); x.beginPath(); x.rect(i * cw, 0, cw, ch); x.clip(); x.fillText(s, (i + .5) * cw, ch * .865, cw * 1.04); x.restore(); });
+  const px = x.getImageData(0, 0, a.width, ch).data, N = DRAWN.length, cov = new Uint8Array(24 * N); // скільки чорнила в кожній частині знака
+  for (let g = 0; g < N; g++) for (let j = 0; j < 6; j++) for (let i = 0; i < 4; i++) { let s = 0, n = 0; for (let y = Math.floor(j * ch / 6); y < Math.ceil((j + 1) * ch / 6); y++) for (let q = Math.floor(i * cw / 4); q < Math.ceil((i + 1) * cw / 4); q++) { s += px[(y * a.width + g * cw + q) * 4]; n++; } cov[(g * 6 + j) * 4 + i] = Math.min(255, s / n * 1.3); }
+  const code = new Uint8Array(GC * GR * 4), cols = GC > 80 ? 2 : 1, w = Math.floor(GC / cols); let n = 0;
+  for (let k = 0; k < cols; k++) for (let y = 0; y < GR; y++) { let u = 0; for (const [s, c] of lines[n++ % lines.length]) for (const z of s) { if (u >= w - 2) { u = 2; if (++y >= GR) break; } if (y < GR) code.set([Math.max(0, CH.indexOf(z)), c, 0, 255], (y * GC + k * w + u + 1) * 4); u++; } }
+  for (const k in fb) { gl.deleteTexture(fb[k].t || fb[k]); if (fb[k].b) gl.deleteFramebuffer(fb[k].b); }
+  SW = GC * TIERS[tier][0]; SH = GR * TIERS[tier][1];
+  fb = { scene: target(SW, SH, true), g0: target(GC, GR), g1: target(GC, GR), A: texture(2, a.width, ch, new Uint8Array(px.buffer)), V: texture(2, 6, N, cov), K: texture(2, GC, GR, code) };
+}
+function symbols() {
+  const from = flip ? fb.g0 : fb.g1, to = flip ? fb.g1 : fb.g0, bind = (u, name, i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[name], i); }; flip ^= 1;
+  gl.disable(gl.BLEND); gl.bindVertexArray(empty);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, to.b); gl.viewport(0, 0, GC, GR); gl.useProgram(pick.p); let u = pick.u; bind(u, 'T', 2, fb.scene.t); bind(u, 'V', 3, fb.V); bind(u, 'O', 4, from.t); gl.uniform2f(u.grid, GC, GR); gl.uniform1i(u.NG, DRAWN.length); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(glyph.p); u = glyph.u; bind(u, 'T', 2, fb.scene.t); bind(u, 'I', 3, to.t); bind(u, 'A', 4, fb.A); bind(u, 'K', 5, fb.K);
+  gl.uniform2f(u.cell, cw, ch); gl.uniform2f(u.grid, GC, GR); gl.uniform1f(u.H, cv.height); gl.uniform1f(u.rev, rev); gl.uniform1f(u.dark, .55 * (1 - day)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
 /* ---------- кадр ---------- */
 let order = [], data = new Float32Array(CAP * F), slow = 0;
 function set(pr) {
@@ -303,7 +363,7 @@ function set(pr) {
   gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uX, X); gl.uniform3fv(u.uZ, Z); gl.uniform1f(u.uTime, time);
 }
 function render(dt) {
-  camera(); gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.BLEND);
+  camera(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb.scene.b); gl.viewport(0, 0, SW, SH); gl.disable(gl.BLEND);
   gl.useProgram(back.p); gl.bindVertexArray(empty); set(back); gl.uniform3fv(back.u.uY, Y); gl.uniform2fv(back.u.uTan, tan); gl.uniform3fv(back.u.uMoon, orbDir.moon); gl.uniform3fv(back.u.uSun, orbDir.sun); gl.uniform1f(back.u.uOrbR, orbR); gl.uniform1f(back.u.uStars, clamp(1 - day * 2.2));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   const list = items.concat(alive(dt)), n = Math.min(list.length, CAP), key = new Float32Array(list.length);
@@ -316,8 +376,8 @@ function render(dt) {
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(spr.p); gl.bindVertexArray(vao); set(spr);
   const f = [1 / tan[0], 1 / tan[1]], zn = .1, zf = 60, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], tr = [-dot(X, eye), -dot(Y, eye), -dot(Z, eye)], M = [];
   for (let i = 0; i < 4; i++) { const g = i < 3 ? [X[i], Y[i], Z[i]] : tr; M.push(g[0] * f[0], g[1] * f[1], g[2] * (zf + zn) / (zn - zf) + (i === 3 ? 2 * zn * zf / (zn - zf) : 0), -g[2]); }
-  gl.uniformMatrix4fv(spr.u.cam, false, M); gl.uniform1f(spr.u.uRes, cv.height / 2 / tan[1]); gl.uniform1f(spr.u.uFocus, 6.6 - look.walk * .35); gl.uniform1i(spr.u.night, 0); gl.uniform1i(spr.u.day, 1);
-  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m);
+  gl.uniformMatrix4fv(spr.u.cam, false, M); gl.uniform1f(spr.u.uRes, SH / 2 / tan[1]); gl.uniform1f(spr.u.uFocus, 6.6 - look.walk * .35); gl.uniform1i(spr.u.night, 0); gl.uniform1i(spr.u.day, 1);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m); symbols();
 }
 
 /* ---------- садіння ---------- */
@@ -329,9 +389,9 @@ function grow(e, t0) { // e: { on, p, n, color, size, seed }
   items.push(...e.sprites); mine.push(e); return e;
 }
 function plant(h, size) {
-  if (mine.length >= 120) { say('Сад уже повний. Можна скасувати або почати заново'); return; }
+  if (mine.length >= 120) { say('Сад уже повний'); return; }
   const e = grow({ on: h.on, p: h.p, n: h.n, color: colorNow(), size, seed: Math.random() * 1e9 | 0 }, calm ? -99 : time);
-  past.push({ add: e }); if (past.length > 2) $('hint').classList.add('off'); ui(); keep();
+  past.push({ add: e }); step = Math.max(step, 1); ui(); keep();
 }
 function remove(list) { for (const e of list) { e.gone = 1; for (const s of e.sprites) s[T1] = time; } setTimeout(() => { items = items.filter(s => !(s[T1] > 0 && time - s[T1] > .8)); }, 1500); mine = mine.filter(e => !e.gone); }
 function keep() { try { localStorage.setItem(STORE, JSON.stringify({ day: goal, kind, mine: mine.map(({ on, p, n, color, size, seed }) => ({ on, p, n, color, size, seed })) })); } catch {} }
@@ -339,18 +399,18 @@ function restore() { try { const s = JSON.parse(localStorage.getItem(STORE)); if
 
 /* ---------- керування ---------- */
 let sayT; const say = t => { $('say').textContent = t; $('say').classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => $('say').classList.remove('on'), 2600); };
+const SAY = ['Торкнись землі або куща, і розквітнуть троянди. Проведи, щоб пройтися.', ['Натисни на місяць, і настане день.', 'Натисни на сонце, і настане ніч.']]; let step = 0;
 function ui() {
-  const d = lit = day > .62; document.documentElement.classList.toggle('day', d); $('ttl').textContent = d ? 'Денний сад' : 'Нічний сад';
-  $('how').textContent = d ? 'Натисніть на сонце, і настане ніч.' : 'Натисніть на місяць, і настане день.'; $('sky').setAttribute('aria-label', d ? 'Увімкнути ніч' : 'Увімкнути день');
-  $('undo').disabled = !past.length; $('clear').disabled = !mine.length; [...$('sw').children].forEach((b, i) => b.setAttribute('aria-checked', i - 1 === kind));
+  const d = lit = day > .62; $('sky').setAttribute('aria-label', d ? 'Увімкнути ніч' : 'Увімкнути день'); $('hint').textContent = step > 1 ? '' : step ? SAY[1][+d] : SAY[0];
+  $('undo').hidden = !past.length; $('dot').style.background = kind < 0 ? 'conic-gradient(#b5122b,#ea8aa2,#f3e2c8,#ee6a4c,#9c68b6,#b5122b)' : KINDS[kind][1]; $('color').setAttribute('aria-label', 'Колір троянд: ' + (kind < 0 ? 'різні' : KINDS[kind][0].toLowerCase()));
 }
-$('sw').innerHTML = [['Різні', 'conic-gradient(#b5122b,#ea8aa2,#f3e2c8,#ee6a4c,#9c68b6,#b5122b)'], ...KINDS].map(([n, c]) => `<button role="radio" aria-label="${n}" title="${n}"><i style="background:${c}"></i></button>`).join('');
-$('sw').onclick = e => { const b = e.target.closest('button'); if (b) { kind = [...$('sw').children].indexOf(b) - 1; ui(); keep(); } };
-$('sky').onclick = () => { goal = goal ? 0 : 1; if (calm) day = goal; keep(); };
+$('color').onclick = () => { kind = kind > 3 ? -1 : kind + 1; ui(); say(kind < 0 ? 'Різні троянди' : KINDS[kind][0] + ' троянда'); keep(); };
+$('sky').onclick = () => { goal = goal ? 0 : 1; step = 2; if (calm) day = goal; ui(); keep(); };
 $('undo').onclick = () => { const e = past.pop(); if (!e) return; if (e.add) remove([e.add]); else for (const o of e.clear) { o.gone = 0; grow(o, calm ? -99 : time); } ui(); keep(); };
-$('clear').onclick = () => { if (!mine.length) return; const a = mine.slice(); if (!calm) a.slice(-12).forEach(e => e.solid && drop(e.solid)); remove(a); past = [{ clear: a }]; ui(); keep(); say('Ваші троянди прибрано. Стрілка їх поверне'); };
+$('re').onclick = () => { // сад розпадається на код і проростає знову, без посаджених троянд
+  if (mine.length) { const a = mine.slice(); remove(a); past = [{ clear: a }]; say('Твої троянди прибрано. Стрілка їх поверне'); } clock = 0; want.yaw = want.walk = 0; ui(); keep(); };
 const span = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-const walk = d => { if (Math.abs(want.walk) > 1.2) $('hint').classList.add('off'); want.walk = clamp(want.walk + d, 0, 6.2); };
+const walk = d => { want.walk = clamp(want.walk + d, 0, 6.2); };
 let pinch = 0;
 cv.addEventListener('pointerdown', e => {
   if (e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch {}
@@ -377,21 +437,21 @@ if (!window.claude) { dl = { save({ filename, data }) { const a = document.creat
 else window.claude.use?.('downloads').then(d => { if (d) { dl = d; $('save').hidden = false; } }).catch(() => {});
 $('save').onclick = () => { render(0); cv.toBlob(async b => { try { await dl.save({ filename: 'sad-troyand.png', data: b }); } catch { say('Картинку не збережено'); } }, 'image/png'); };
 
-function fit() { W = innerWidth; H = innerHeight; if (W && H) { cv.width = Math.round(W * scale); cv.height = Math.round(H * scale); } }
-addEventListener('resize', fit);
+function fit() { W = innerWidth; H = innerHeight; if (W && H) layout(); }
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fit, 120); });
 let last = 0, seen = 0;
 function tick(now) {
   requestAnimationFrame(tick); if (!W || !H) return fit();
-  const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; time += dt;
+  const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; time += dt; clock += dt; rev = calm ? 1 : clamp((clock - .9) / 2.6);
   for (const k in want) look[k] += (want[k] - look[k]) * (1 - Math.exp(-dt * 6));
   if (day !== goal) day = goal > day ? Math.min(goal, day + dt / 4) : Math.max(goal, day - dt / 4);
   if (hold) hold.t += dt; if (lit !== day > .62) ui();
   render(dt);
-  const o = project(orbDir.rest), r = orbR / tan[1] * H * 1.25, s = $('sky').style; s.width = s.height = Math.max(56, r) + 'px'; s.left = (o[0] + 1) / 2 * W + 'px'; s.top = (1 - o[1]) / 2 * H + 'px';
-  // якщо пристрій не встигає, трохи зменшуємо роздільність
-  if (seen++ > 40 && raw < .5) { slow = slow * .95 + raw * .05; if (slow > .027 && scale > .8) { scale = Math.max(.8, scale * .85); slow = .016; seen = 0; fit(); } }
+  const o = project(orbDir.rest), r = orbR / tan[1] * H * 1.25, s = $('sky').style; s.width = s.height = Math.max(56, r) + 'px'; s.left = (o[0] + 1) / 2 * W / over()[0] + 'px'; s.top = (1 - o[1]) / 2 * H / over()[1] + 'px';
+  // якщо пристрій не встигає, картинка під символами стає грубішою, а самі символи ні
+  if (raw < .4 && seen++ > 40) { slow = slow ? slow * .95 + raw * .05 : raw; if (slow > .036 && tier < TIERS.length - 1) { tier++; slow = 0; seen = 0; layout(); } }
 }
-window.garden = { render, look, get load() { const f = cv.height / 2 / tan[1]; let a = 0; for (const s of items) { const d = -((s[0] - eye[0]) * Z[0] + (s[1] - eye[1]) * Z[1] + (s[2] - eye[2]) * Z[2]); if (d < .35) continue; const x = ((s[0] - eye[0]) * X[0] + (s[2] - eye[2]) * X[2]) / d / tan[0]; if (Math.abs(x) < 1) a += Math.abs(s[4] * s[5]) * (f / d) ** 2; } return a / cv.width / cv.height; }, want, advance(s) { time += s; day = goal; Object.assign(look, want); }, get count() { return items.length; }, get scale() { return scale; }, get mine() { return mine.length; } };
+window.garden = { look, want, advance(s) { time += s; clock += s; day = goal; Object.assign(look, want); }, get info() { return [items.length, mine.length, tier, GC + 'x' + GR].join(' '); } };
 fit(); ui();
-textures().then(() => { items = world(); restore(); ui(); document.body.classList.add('ready'); requestAnimationFrame(tick); }).catch(e => { console.error(e); $('hint').textContent = 'Сад не завантажився. Спробуйте оновити сторінку.'; });
+textures().then(() => { items = world(); restore(); ui(); document.body.classList.add('ready'); requestAnimationFrame(t => { last = t; tick(t); }); }).catch(e => { console.error(e); $('hint').textContent = 'Сад не завантажився. Спробуйте оновити сторінку.'; });
 })();

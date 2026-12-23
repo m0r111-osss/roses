@@ -2,54 +2,44 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<title>Сад троянд</title>
-<meta name="claude:search" content="Об'ємний сад троянд на весь екран: кам'яна стежка між кущами, арка з плетистими трояндами, місяць і ліхтар. Дотик до землі саджає кущ, дотик до куща додає квітку, рух пальцем повертає погляд і веде вглиб. Натискання на місяць вмикає день, на сонце повертає ніч. A 3D rose garden scene, day and night, generative flowers.">
+<title>Тут розквітає сад 🌹</title>
+<meta name="claude:search" content="Об'ємний сад троянд, складений із символів коду. На початку екран заповнює код, і з нього проростає сад: кам'яна стежка, кущі, арка з трояндами, місяць і ліхтар. Дотик саджає троянди, рух пальцем веде стежкою, натискання на місяць вмикає день. ASCII art 3D rose garden.">
+<meta property="og:title" content="Тут розквітає сад 🌹">
+<meta property="og:description" content="Відкрийте, щоб побачити">
+<meta name="description" content="Відкрийте, щоб побачити">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Nunito:wght@600&display=swap">
+<meta name="theme-color" content="#05060d">
 <style>
-:root{color-scheme:dark;--ink:#fbeef0;--plate:rgba(8,12,26,.66);--line:rgba(251,238,240,.22)}
-:root.day{color-scheme:light;--ink:#33151f;--plate:rgba(255,250,242,.84);--line:rgba(74,22,54,.2)}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;overflow:hidden;background:#070b1a;color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;opacity:0;transition:opacity 1.4s;outline-offset:-4px}
-:focus-visible{outline:3px solid #ff8fb0}
-header{text-shadow:0 1px 14px rgba(5,8,20,.55);position:fixed;top:calc(18px + env(safe-area-inset-top,0px));left:calc(20px + env(safe-area-inset-left,0px));width:min(56vw,330px);pointer-events:none;transition:color 1.6s}
-h1{margin:0;font:400 clamp(32px,6vw,50px)/1.05 "Yeseva One",Georgia,serif}
-#hint{margin:10px 0 0;transition:opacity .8s}
-#hint.off{opacity:0}
-button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
-#sky{position:fixed;border-radius:50%;transform:translate(-50%,-50%)}
-.bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100vw - 24px)}
-.set{display:flex;background:var(--plate);border:1px solid var(--line);border-radius:28px;padding:3px;transition:background 1.6s,color 1.6s}
-.set button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
-.set svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.set button:disabled{opacity:.35;cursor:default}
-.sw i{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 -4px 6px rgba(60,0,30,.25)}
-.sw [aria-checked=true]{box-shadow:inset 0 0 0 2.5px var(--ink)}
-claude-share{--claude-color:var(--ink);--claude-background:var(--plate);--claude-radius:28px;--claude-height:50px}
-.ready canvas{opacity:1}
-[hidden]{display:none!important}
-#say{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:var(--plate);border-radius:20px;padding:8px 16px;opacity:0;transition:opacity .4s;pointer-events:none;max-width:88vw}
+:root{color-scheme:dark;--ink:#ffe2b8}
+html,body{margin:0;height:100%;background:#05060d;color:var(--ink);overflow:hidden;overscroll-behavior:none;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
+#hint,#say{position:fixed;left:0;right:0;margin:0;padding:0 20px;text-align:center;pointer-events:none;color:#ffe9cf;text-shadow:0 0 6px #000,0 0 3px #000,0 0 12px #000}
+#hint{bottom:calc(env(safe-area-inset-bottom) + 14px)}
+#say{bottom:calc(env(safe-area-inset-bottom) + 60px);opacity:0;transition:opacity .4s}
 #say.on{opacity:1}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-:root.day header{text-shadow:0 1px 14px rgba(255,250,235,.8)}
+nav{position:fixed;right:calc(env(safe-area-inset-right) + 6px);top:calc(env(safe-area-inset-top) + 6px);display:flex;gap:6px}
+button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer}
+nav button{width:48px;height:48px;border-radius:50%;background:#05060d99;display:grid;place-items:center}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#dot{width:24px;height:24px;border-radius:50%}
+#sky{position:fixed;border-radius:50%;transform:translate(-50%,-50%)}
+claude-share{--claude-color:var(--ink);--claude-background:#05060d99;--claude-radius:24px;--claude-height:48px}
+:focus-visible{outline:2px solid #ffd9a8;outline-offset:2px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<canvas id="c" tabindex="0" aria-label="Сад троянд. Пробіл саджає троянду, стрілки ведуть стежкою"></canvas>
-<header><h1 id="ttl">Нічний сад</h1>
-<p id="hint">Торкніться землі чи куща, і виростуть троянди. Проведіть пальцем, щоб пройтися садом. <span id="how">Натисніть на місяць, і настане день.</span></p></header>
+<canvas id="c" tabindex="0" aria-label="Сад троянд з аркою та кам'яною стежкою, намальовано символами коду. Пробіл саджає троянду, стрілки ведуть стежкою"></canvas>
 <button id="sky" aria-label="Увімкнути день"></button>
-<div class="bar">
-<div class="set sw" id="sw" role="radiogroup" aria-label="Колір троянд"></div>
-<div class="set">
-<button id="undo" aria-label="Скасувати" title="Скасувати"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></svg></button>
-<button id="save" hidden aria-label="Зберегти картинку" title="Зберегти картинку"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
-<button id="clear" aria-label="Почати заново" title="Почати заново"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg></button>
-</div>
+<nav>
 <claude-share></claude-share>
-</div>
+<button id="undo" hidden aria-label="Скасувати"><svg viewBox="0 0 24 24"><path d="M9 4 4 9l5 5M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+<button id="color" aria-label="Колір троянд"><i id="dot"></i></button>
+<button id="save" hidden aria-label="Зберегти картинку"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
+<button id="re" aria-label="Спочатку"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>
+</nav>
+<p id="hint">Сад проростає…</p>
 <div id="say" role="status"></div>
 <script src="atlas.js"></script>
 <script src="garden.js"></script>
