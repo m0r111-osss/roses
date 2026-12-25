@@ -114,3 +114,4 @@ const TOYS = [
       return { base: { move: [d * .81, hop + hum, d * .58], turn: [0, .06 * Math.sin(s * .5), .05 * back - .09 * e * Math.sin(k * 7)] }, head: { pivot: [-.1, -.5, 0], move: [0, .008 * Math.sin(s * 2.2) + .3 * hop, 0], turn: [.02 * Math.sin(s * 1.3), 0, .015 * Math.sin(s * 1.7) + .10 * e * Math.sin(k * 7 - .8)] }, group: [2, 3] };
     } }
 ];
+TOYS.length = 3; // машинка ще чернетка: чекає, поки погодимо список
