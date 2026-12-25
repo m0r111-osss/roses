@@ -221,6 +221,7 @@ def stocking(p, c, c2):
     tube('lp', [(x - .006, y - .035, z + .015), (x - .004, y - .042, z + .050), (x - .010, y - .034, z + .080)], .003, k2, 8)
 
 # ---------- ялинка ----------
+DRESS = False  # іграшки на ялинку вішає вона сама, у сцені
 def tree():
     T = TREE; x, y, H, R = T['x'], T['y'], T['h'], T['r']; r = random.Random(23); z0 = .30; tr = tube('trunk', [(x, y, .0), (x, y, .9), (x, y, H)], lambda t: .032 * (1 - .85 * t), wood('beam', 'Z'), 14)
     lathe('pot', [(0, 0), (.13, 0), (.14, .01), (.165, .20), (.175, .215), (.172, .235), (.158, .235), (.15, .20), (0, .19)], (x, y, 0), wood('walnut', 'Z', .4), 48); 
@@ -232,7 +233,7 @@ def tree():
     for (t, a, p, q) in sorted(tips, key=lambda k: hash(round(k[1] * 1000)) % 997):
         if len(used) >= 58: break
         s = p.lerp(q, .35) - Vector((0, 0, .012))
-        if t < .95 and all((s - u).length > .125 - .05 * t for u in used): used.append(s); hang(kinds[len(used) % 7], s, (.036 - .013 * t) * r.uniform(.85, 1.12))
+        if DRESS and t < .95 and all((s - u).length > .125 - .05 * t for u in used): used.append(s); hang(kinds[len(used) % 7], s, (.036 - .013 * t) * r.uniform(.85, 1.12))
     # вогники спіраллю
     N = 170
     for i in range(N): t = (i + .5) / N; k = 1 - (1 - t) ** 1.0; tt = 1 - math.sqrt(1 - k * .97); a = i * .62; rr = prof(tt) * .93; bulb((x + rr * math.cos(a), y + rr * math.sin(a), z0 + .02 + (H - z0 - .10) * tt + r.uniform(-.02, .02)), light_every=4, pw=.055)
@@ -294,7 +295,14 @@ def floorlamp():
     for i in range(3): a = TAU * i / 3 + .5; tube('tf', smoothpath([(tx, ty, .10), (tx + .08 * math.cos(a), ty + .08 * math.sin(a), .10), (tx + .15 * math.cos(a), ty + .15 * math.sin(a), .04), (tx + .19 * math.cos(a), ty + .19 * math.sin(a), .010)], 6), .012, wood('walnut', 'Z', .3, .3), 12)
     book((tx + .02, ty - .02, .528), .15, .21, .026, '#1d3b34', .4); book((tx + .015, ty - .015, .554), .14, .20, .020, '#6d1f22', .15); mug((tx - .085, ty + .075, .528), '#7d2a26', rot=2.2)
 
+def treelight():
+    # ліхтарик на ялинку: без нього хвоя майже чорна
+    from mathutils import Vector as V3
+    p = V3((-1.02, .30, 2.12)); d = V3((-1.50, 1.27, 1.12)) - p
+    light('treelight', p, (1, .66, .36), 10.0, .1, 'bulbs', 'AREA', (.5, .3), d.to_track_quat('-Z', 'Y').to_euler())
+
 def lights():
+    treelight()
     # слабке загальне світло, щоб тіні були теплі, а не чорні
     light('fill', (0, 0, HZ - .25), (1, .70, .45), 11.0, .3, 'rest', 'AREA', (2.6, 2.2), (0, 0, 0))
     w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.05, .08, .20, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .35; w.lightgroup = 'night'

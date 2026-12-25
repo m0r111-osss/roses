@@ -23,6 +23,7 @@ nav button,#back{background:#05060d99}
 #rooms{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;padding:4px;border-radius:26px;background:#0a0c16d9;box-shadow:inset 0 0 0 1px #b9793a;transition:opacity .4s,visibility .4s}
 #rooms button{position:relative;height:44px;padding:0 14px;border-radius:22px;color:#ffd9ae;font:600 22px/1 var(--pen)}
 #rooms button[aria-current=true]{background:#ffb04f;color:#2b1200}
+@media (max-width:430px){#rooms button{padding:0 9px;font-size:21px}}
 #rooms .new::after{content:"";position:absolute;right:8px;top:8px;width:8px;height:8px;border-radius:50%;background:#ff8a2b;box-shadow:0 0 8px #ff8a2b}
 .open #rooms{opacity:0;visibility:hidden}
 #bubble{position:fixed;transform:translate(-50%,-90%) scale(.6);transform-origin:50% 100%;max-width:170px;padding:9px 14px;border-radius:16px;background:#fff1d6;color:#4a1a0c;font:600 20px/1.05 var(--pen);text-align:center;opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.2,1.6,.4,1),opacity .2s}
@@ -48,7 +49,7 @@ nav button,#back{background:#05060d99}
 </style>
 </head>
 <body>
-<canvas id="c" tabindex="0" aria-label="Стіл із коробкою шоколадних яєць, свічкою й чашкою какао, а поруч полиця для іграшок. Пробіл бере сьогоднішнє яйце"></canvas>
+<canvas id="c" tabindex="0" aria-label="Кімната: стіл із коробкою шоколадних яєць, полиця для іграшок, фото, камін і ялинка, яку можна прикрасити. Пробіл бере сьогоднішнє яйце"></canvas>
 <button id="back" hidden aria-label="Назад до полиці"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
 <nav>
 <claude-share></claude-share>
@@ -56,7 +57,7 @@ nav button,#back{background:#05060d99}
 <button id="sound" aria-pressed="true" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mute" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
 <button id="save" hidden aria-label="Зберегти картинку"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
 </nav>
-<div id="rooms" role="group" aria-label="Куди піти"><button>Коробка</button><button>Полиця</button><button>Фото</button><button>Камін</button></div>
+<div id="rooms" role="group" aria-label="Куди піти"><button>Коробка</button><button>Полиця</button><button>Фото</button><button>Камін</button><button>Ялинка</button></div>
 <div id="bubble" role="status"></div>
 <p id="tip" role="status"></p>
 <p id="hint"></p>
@@ -68,6 +69,7 @@ nav button,#back{background:#05060d99}
 <script src="igrashky.js"></script>
 <script src="lviv.js"></script>
 <script src="skrynka.js"></script>
+<script src="zblyzka.js"></script>
 <script src="kimnata/stiny.js"></script>
 <script src="kimnata/svitlo.js"></script>
 <script src="svit.js"></script>
