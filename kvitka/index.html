@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>пів серця</title>
+<meta property="og:title" content="пів серця">
+<meta property="og:description" content="Потримай палець біля квітки">
+<meta name="description" content="Потримай палець біля квітки">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05060d">
+<link rel="stylesheet" href="../spilne/kod.css">
+<style>#sound[aria-pressed=true] .mute,#sound[aria-pressed=false] .wave{display:none}</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Ніч, сніг і одна червона троянда на пагорбі в теплому світлі. Унизу пів серця й порожні кишені. Намальовано символами коду. Пробіл зігріває квітку"></canvas>
+<nav>
+<claude-share></claude-share>
+<button id="color" aria-label="Змінити колір"><i id="dot"></i></button>
+<button id="sound" aria-pressed="false" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mute" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+<button id="save" hidden aria-label="Зберегти картинку"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
+</nav>
+<p id="hint">Потримай біля квітки</p>
+<div id="say" role="status"></div>
+<script src="../spilne/kod.js"></script>
+<script src="kvitka.js"></script>
+</body>
+</html>
