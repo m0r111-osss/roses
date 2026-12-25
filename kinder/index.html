@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Ельфійка</title>
+<meta property="og:title" content="Ельфійка">
+<meta property="og:description" content="Одне яйце на день">
+<meta name="description" content="Одне яйце на день">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5a1712">
+<link rel="stylesheet" href="../spilne/kod.css">
+<style>
+body{background:#5a1712}
+nav button,#back{background:#4a120ecc}
+#back{position:fixed;left:calc(env(safe-area-inset-left) + 6px);top:calc(env(safe-area-inset-top) + 6px);width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+#back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sound[aria-pressed=true] .mute,#sound[aria-pressed=false] .wave{display:none}
+#tip{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);margin:0;padding:0 24px;text-align:center;font-size:16px;color:#ffeccd;text-shadow:0 0 6px #3a0a06,0 0 3px #3a0a06,0 0 14px #3a0a06;pointer-events:none;opacity:0;transition:opacity .5s}
+#tip.on{opacity:1}
+.wall #tip,.wall #back,.open #save{display:none!important}
+#say{font-size:17px;text-shadow:0 0 6px #3a0a06,0 0 3px #3a0a06,0 0 14px #3a0a06;bottom:calc(env(safe-area-inset-bottom) + 50px)}
+#note{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);width:min(300px,78vw);box-sizing:border-box;padding:20px 22px 14px;background:#fff1d6;color:#4a1a0c;border-radius:4px;box-shadow:0 14px 40px #2a060490,inset 0 0 0 6px #fff1d6,inset 0 0 0 7px #e8702a66;transform:translate(-50%,40px) rotate(-7deg) scale(.3);opacity:0;visibility:hidden;transition:transform .7s cubic-bezier(.2,1.4,.4,1),opacity .3s,visibility .3s;text-align:center}
+#note.on{transform:translate(-50%,0) rotate(-1.5deg) scale(1);opacity:1;visibility:visible}
+#when{margin:0 0 8px;color:#b8420e;font-size:13px}
+#text{margin:0 0 8px;white-space:pre-line;font-size:16px;line-height:1.5}
+#done{min-height:44px;padding:0 18px;color:#b8420e;font-weight:700}
+@media (min-aspect-ratio:21/20){#note{left:auto;right:5vw;bottom:auto;top:50%;transform:translate(0,-30%) rotate(-7deg) scale(.3)}#note.on{transform:translate(0,-50%) rotate(-1.5deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){#note{transition:opacity .3s,visibility .3s}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="В'язана стіна з іменем Ельфійка, полиці з тринадцятьма шоколадними яйцями, гірлянда, свічка й чашка какао. Пробіл відкриває сьогоднішнє яйце"></canvas>
+<button id="back" hidden aria-label="Назад до полиці"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<nav>
+<claude-share></claude-share>
+<button id="color" hidden><i id="dot"></i></button>
+<button id="sound" aria-pressed="true" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mute" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+<button id="save" hidden aria-label="Зберегти картинку"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
+</nav>
+<p id="tip" role="status"></p>
+<p id="hint"></p>
+<section id="note" aria-live="polite"><p id="when"></p><p id="text"></p><button id="done">На полицю</button></section>
+<div id="say" role="status"></div>
+<script src="../spilne/kod.js"></script>
+<script src="igrashky.js"></script>
+<script src="kinder.js"></script>
+</body>
+</html>
