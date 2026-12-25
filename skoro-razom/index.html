@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<base href="../kinder/">
+<title>Ельфійка</title>
+<meta property="og:site_name" content="Скоро разом">
+<meta property="og:title" content="Ельфійка">
+<meta property="og:description" content="Одне яйце на день">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://m0r111-osss.github.io/roses/kinder/kartka.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="Ельфійка">
+<link rel="apple-touch-icon" href="ikona.png">
+<link rel="icon" href="ikona.png">
+<meta name="description" content="Одне яйце на день">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5e4327">
+<link rel="stylesheet" href="../spilne/kod.css?v=5">
+<link rel="stylesheet" href="shryft.css?v=5">
+<style>
+body{background:#5e4327;--pen:CvC,CvL,"Marker Felt",cursive;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+nav button,#back{background:#05060d99}
+#back{position:fixed;left:calc(env(safe-area-inset-left) + 6px);top:calc(env(safe-area-inset-top) + 6px);width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+#back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sound[aria-pressed=true] .mute,#sound[aria-pressed=false] .wave{display:none}
+#tip{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 76px);margin:0;padding:0 24px;text-align:center;font:600 25px/1.05 var(--pen);color:#fff3dc;text-shadow:0 0 6px #000,0 0 3px #000,0 0 14px #000;pointer-events:none;opacity:0;transition:opacity .5s}
+#tip.on{opacity:1}
+.open #tip{bottom:calc(env(safe-area-inset-bottom) + 24px)}
+#rooms{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;padding:4px;border-radius:26px;background:#0a0c16d9;box-shadow:inset 0 0 0 1px #b9793a;transition:opacity .4s,visibility .4s}
+#rooms button{position:relative;height:44px;padding:0 14px;border-radius:22px;color:#ffd9ae;font:600 22px/1 var(--pen)}
+#rooms button[aria-current=true]{background:#ffb04f;color:#2b1200}
+@media (max-width:430px){#rooms button{padding:0 9px;font-size:21px}}
+#rooms .new::after{content:"";position:absolute;right:8px;top:8px;width:8px;height:8px;border-radius:50%;background:#ff8a2b;box-shadow:0 0 8px #ff8a2b}
+.open #rooms{opacity:0;visibility:hidden}
+#bubble{position:fixed;transform:translate(-50%,-90%) scale(.6);transform-origin:50% 100%;max-width:170px;padding:9px 14px;border-radius:16px;background:#fff1d6;color:#4a1a0c;font:600 20px/1.05 var(--pen);text-align:center;opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg)}
+#bubble.on{transform:translate(-50%,-100%) scale(1);opacity:1}
+#jar{position:fixed;inset:0;z-index:2;background:#05060de6;overflow:auto;padding:70px 20px 30px;text-align:center}
+#letters{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,300px));gap:18px;justify-content:center}
+#letters article{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 1.5h24M0 10.5h24' stroke='%23a3101c' stroke-width='1' stroke-dasharray='2 1'/%3E%3Cpath d='M6 3l3 3-3 3-3-3z' fill='%23a3101c'/%3E%3Cpath d='M18 4l2 2-2 2-2-2z' fill='%232a1016'/%3E%3Cpath d='M12 5v2M0 5v2M24 5v2' stroke='%23a3101c' stroke-width='2'/%3E%3C/svg%3E") 0 6px/24px 12px repeat-x,linear-gradient(100deg,#fff3dc,#efd9b4);color:#4a1a0c;border-radius:4px;padding:28px 18px 18px}
+#letters article:nth-child(odd){transform:rotate(-1.4deg)}
+#letters article:nth-child(even){transform:rotate(1.2deg)}
+#letters h2{margin:0 0 8px;color:#9c1420;font:600 18px/1 var(--pen)}
+#letters p{margin:0;white-space:pre-line;text-wrap:balance;font:600 23px/1.15 var(--pen)}
+#shut{margin-top:24px;height:46px;padding:0 24px;border-radius:23px;background:#ffb04f;color:#2b1200;font:600 22px/1 var(--pen)}
+#flash{position:fixed;inset:0;z-index:3;background:#fff6e4;opacity:0;pointer-events:none}
+#polaroid{position:fixed;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:22px;background:#05060d00;transition:background .5s}
+#polaroid[hidden]{display:none}
+#polaroid figure{margin:0;box-sizing:border-box;width:min(92vw,760px,calc((100vh - 190px)*1.4));padding:14px 14px 0;background:#fbf3e2;box-shadow:0 18px 50px #000c;transform:translateY(60vh) rotate(9deg);transition:transform .9s cubic-bezier(.2,1.1,.4,1)}
+#polaroid.on{background:#05060dc9}
+#polaroid.on figure{transform:rotate(-2deg)}
+#snap{position:static;display:block;width:100%;height:auto}
+#snapday{padding:12px 0 16px;text-align:center;color:#4a1a0c;font:600 26px/1.05 var(--pen)}
+#polaroid div{display:flex;gap:10px}
+#polaroid button{height:46px;padding:0 22px;border-radius:23px;background:#ffb04f;color:#2b1200;font:600 22px/1 var(--pen)}
+#polaroid #unsnap{background:#0a0c16;color:#ffd9ae;box-shadow:inset 0 0 0 1px #b9793a}
+.wall #rooms,.wall #bubble,.wall #tip,.wall #back,.open #save{display:none!important}
+#say{font:600 27px/1.05 var(--pen);text-shadow:0 0 6px #000,0 0 3px #000,0 0 14px #000;bottom:calc(env(safe-area-inset-bottom) + 108px)}
+#note{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);width:min(330px,84vw);box-sizing:border-box;padding:32px 22px 26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 1.5h24M0 10.5h24' stroke='%23a3101c' stroke-width='1' stroke-dasharray='2 1'/%3E%3Cpath d='M6 3l3 3-3 3-3-3z' fill='%23a3101c'/%3E%3Cpath d='M18 4l2 2-2 2-2-2z' fill='%232a1016'/%3E%3Cpath d='M12 5v2M0 5v2M24 5v2' stroke='%23a3101c' stroke-width='2'/%3E%3C/svg%3E") 0 8px/24px 12px repeat-x,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 1.5h24M0 10.5h24' stroke='%23a3101c' stroke-width='1' stroke-dasharray='2 1'/%3E%3Cpath d='M6 3l3 3-3 3-3-3z' fill='%23a3101c'/%3E%3Cpath d='M18 4l2 2-2 2-2-2z' fill='%232a1016'/%3E%3Cpath d='M12 5v2M0 5v2M24 5v2' stroke='%23a3101c' stroke-width='2'/%3E%3C/svg%3E") 0 calc(100% - 8px)/24px 12px repeat-x,linear-gradient(100deg,#fff3dc,#efd9b4);color:#4a1a0c;border-radius:4px;box-shadow:0 14px 40px #000a,0 0 60px #ff8a2b33;transform:translate(-50%,40px) rotate(-7deg) scale(.3);opacity:0;visibility:hidden;transition:transform .7s cubic-bezier(.2,1.4,.4,1),opacity .3s,visibility .3s;text-align:center}
+#note.on{transform:translate(-50%,0) rotate(-1.5deg) scale(1);opacity:1;visibility:visible}
+#when{margin:0 0 8px;color:#9c1420;font:600 19px/1 var(--pen)}
+#text{margin:0 0 8px;white-space:pre-line;font:600 25px/1.15 var(--pen)}
+#done{min-height:44px;padding:0 18px;color:#9c1420;font:600 23px/1 var(--pen)}
+@media (min-aspect-ratio:21/20){#note{left:auto;right:5vw;bottom:auto;top:50%;transform:translate(0,-30%) rotate(-7deg) scale(.3)}#note.on{transform:translate(0,-50%) rotate(-1.5deg) scale(1)}}
+@media (min-width:700px) and (min-height:700px) and (pointer:coarse){#note,#rooms,#say,#tip,#hint{zoom:1.3}#bubble{font-size:25px}}@media (min-width:700px) and (min-height:700px) and (pointer:coarse) and (min-aspect-ratio:21/20){#note{zoom:1;right:3vw}} /* планшет: написи більші */
+@media (min-width:2200px) and (min-height:1100px) and (pointer:fine){#note,#rooms,#say,#tip,#hint,nav,#back,#letters,#shut,#polaroid div,#snapday{zoom:1.55}#bubble{font-size:31px;max-width:270px;padding:14px 22px}} /* монітор 4K: написи більші */
+/* лист із конверта */
+#lyst{position:fixed;inset:0;z-index:2;display:grid;place-content:center;background:#05060d00;transition:background .5s}
+#lyst[hidden]{display:none}#lyst.on{background:#05060d8c}
+#lyst div{box-sizing:border-box;width:min(520px,88vw);max-height:88vh;overflow:auto;padding:46px 34px 30px;text-align:center;color:#4a1a0c;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 1.5h24M0 10.5h24' stroke='%23a3101c' stroke-width='1' stroke-dasharray='2 1'/%3E%3Cpath d='M6 3l3 3-3 3-3-3z' fill='%23a3101c'/%3E%3Cpath d='M18 4l2 2-2 2-2-2z' fill='%232a1016'/%3E%3Cpath d='M12 5v2M0 5v2M24 5v2' stroke='%23a3101c' stroke-width='2'/%3E%3C/svg%3E") 0 12px/24px 12px repeat-x,linear-gradient(100deg,#fff3dc,#efd9b4);border-radius:4px;box-shadow:0 18px 50px #000b,0 0 80px #ff8a2b33;transform:translateY(24vh) rotateX(70deg) scale(.4);opacity:0;transition:transform .8s cubic-bezier(.2,1.2,.4,1),opacity .3s}
+#lyst.on div{transform:rotate(-1.2deg);opacity:1}
+#lysttext{margin:0 0 20px;white-space:pre-line;text-wrap:balance;font:600 clamp(27px,3.4vh,40px)/1.15 var(--pen)}
+#lystok{min-height:48px;padding:0 24px;border-radius:24px;background:#9c1420;color:#fff3dc;font:600 23px/1 var(--pen)}
+.dawn nav{opacity:0;pointer-events:none}nav{transition:opacity 1s}
+/* поки кімната їде, запалюється гірлянда: чотирнадцять лампочок, як чотирнадцять яєць */
+#load{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:26px;padding:0 5vw;background:radial-gradient(ellipse 90% 70% at 50% 42%,#54351a,#2a170b 60%,#160b05);transition:opacity 1s .25s,visibility 1s .25s}
+#load svg{width:min(700px,90vw);height:auto;overflow:visible}
+#load .g{fill:var(--c);opacity:0;filter:blur(9px)}#load .s{fill:#24391f}#load .b{fill:color-mix(in srgb,var(--c) 26%,#2a1a10);stroke:#0003}
+#load g,#load circle,#load path{transition:opacity .7s,fill .5s}
+#load .lit .g{opacity:.55}#load .lit .b{fill:color-mix(in srgb,var(--c) 72%,#fff6dc)}
+#load .turn .g{animation:turn 1.3s ease-in-out infinite}@keyframes turn{50%{opacity:.42}}
+#load p{margin:0;font:600 clamp(24px,2.1vw,44px)/1.1 var(--pen);color:#ffe2b8;text-align:center}
+body.ready #load{opacity:0;visibility:hidden}body:not(.ready) #hint{z-index:6}.fail #hint{display:none}.wall #load{transition:none}
+@media (prefers-reduced-motion:reduce){#note{transition:opacity .3s,visibility .3s}#load .turn .g{animation:none;opacity:.3}}
+</style>
+</head>
+<body>
+<div id="load" role="progressbar" aria-label="Кімната вантажиться" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 700 150" aria-hidden="true"><path d="M20 26 Q130 136 240 14 Q350 130 460 14 Q570 136 680 26" fill="none" stroke="#2f4a2c" stroke-width="3.5"/><g class="turn" style="--c:#ffb347" transform="translate(44 47) rotate(-8)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ff6a4d" transform="translate(91 73) rotate(6)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ffd97a" transform="translate(138 77) rotate(-3)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#8fd17a" transform="translate(185 60) rotate(9)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ffb347" transform="translate(232 22) rotate(-6)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ff6a4d" transform="translate(279 48) rotate(4)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ffd97a" transform="translate(326 69) rotate(0)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#8fd17a" transform="translate(374 69) rotate(-8)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ffb347" transform="translate(421 48) rotate(6)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ff6a4d" transform="translate(468 22) rotate(-3)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ffd97a" transform="translate(515 60) rotate(9)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#8fd17a" transform="translate(562 77) rotate(-6)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ffb347" transform="translate(609 73) rotate(4)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ff6a4d" transform="translate(656 47) rotate(0)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g></svg><p>Запалюю світло в кімнаті…</p></div>
+<canvas id="c" tabindex="0" aria-label="Кімната: стіл із коробкою шоколадних яєць, полиця для іграшок, фото, камін і ялинка, яку можна прикрасити. Пробіл бере сьогоднішнє яйце"></canvas>
+<button id="back" hidden aria-label="Назад до полиці"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<nav>
+<claude-share></claude-share>
+<button id="color" hidden><i id="dot"></i></button>
+<button id="sound" aria-pressed="true" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mute" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+<button id="save" hidden aria-label="Зберегти картинку"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
+</nav>
+<div id="rooms" role="group" aria-label="Куди піти"><button>Коробка</button><button>Полиця</button><button>Фото</button><button>Камін</button><button>Ялинка</button></div>
+<div id="bubble" role="status"></div>
+<p id="tip" role="status"></p>
+<p id="hint"></p>
+<section id="note" aria-live="polite"><p id="when"></p><p id="text"></p><button id="done">На полицю</button></section>
+<section id="lyst" hidden><div><p id="lysttext"></p><button id="lystok">Сховати лист</button></div></section>
+<section id="jar" hidden><div id="letters"></div><button id="shut">Закрити</button></section>
+<div id="flash"></div>
+<section id="polaroid" hidden><figure><canvas id="snap"></canvas><figcaption id="snapday"></figcaption></figure><div><button id="keepsnap">Зберегти фото</button><button id="unsnap">Закрити</button></div></section>
+<div id="say" role="status"></div>
+<script src="../spilne/kod.js?v=5"></script>
+<script src="foto.js?v=5"></script>
+<script src="igrashky.js?v=5"></script>
+<script src="gra.js?v=7"></script>
+<script src="lviv.js?v=5"></script>
+<script src="skrynka.js?v=7"></script>
+<script src="zblyzka.js?v=7"></script>
+<script src="kimnata/stiny.js?v=5"></script>
+<script src="kimnata/svitlo.js?v=5"></script>
+<script src="svit.js?v=8"></script>
+<script src="sviato.js?v=6"></script>
+<script src="kinder.js?v=7"></script>
+</body>
+</html>
