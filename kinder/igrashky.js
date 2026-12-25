@@ -3,6 +3,9 @@
    jaw: рухома частинка деталі (tall у pose робить із неї пружину). act: коли й що іграшка робить. eyes: де повіки. talk: що каже, коли торкнешся. pose(t, s): як деталі рухаються, коли іграшка жива (t: секунди після складання, s: час взагалі). note: папірець. */
 'use strict';
 const FUR = [.80, .40, .16], CREAM = [1, .80, .56], HOOF = [.20, .085, .04], RED = [.95, .05, .05], PINK = [1, .36, .32], INK = [.025, .012, .012], BONE = [.92, .66, .38], HIPPO = [.40, .36, .66], HIPPO2 = [.52, .47, .78], BELLY = [.78, .68, .86], NAIL = [1, .72, .70], FROG = [.20, .52, .10], FROG2 = [.74, .84, .38];
+/* turned: деталь, збудована боком (довжина вздовж x), повертається до глядача на кут a. cube: м'який кубик */
+const turned = (a, make) => g => { const c = Math.cos(a), s = Math.sin(a), R = p => [p[0] * c + p[2] * s, p[1], p[2] * c - p[0] * s], h = { surf: (f, o) => g.surf((u, v) => R(f(u, v)), o), ball: (p, r, col, o = {}) => g.ball(R(p), r, col, { ...o, turn: [0, a, 0] }), tube: (p, r, col, o) => g.tube(p.map(R), r, col, o),
+  cube: (p, r, col, o) => h.surf((u, v) => { const A = (u - .5) * TAU, b = v * Math.PI, S = Math.sin(b), d = [Math.sin(A) * S, -Math.cos(b), Math.cos(A) * S], n = Math.pow(d.reduce((k, x) => k + x ** 6, 0), 1 / 6); return d.map((x, i) => p[i] + x / n * r[i]); }, { col, nu: 48, nv: 26, ...o }) }; make(h); return g; };
 const TOYS = [
   { name: 'Оленик', note: 'Тут 14 яєць.\nОдне на день, не хитруй.\nКоли відкриєш останнє,\nя вже буду поруч.',
     parts: [
@@ -79,5 +82,35 @@ const TOYS = [
     pose(t, s) { // присідає, вистрибує і довго гойдається
       const k = t - 1.2, live = t > 0 && t < 12, down = live && k < 0 ? smooth(-.75, -.1, k) : 0, e = live && k >= 0 ? Math.exp(-k * .85) : 0, y = -.30 * down + e * (.46 * Math.sin(k * 9.5) - .30 * Math.cos(k * 9.5)) + .022 * Math.sin(s * 2.3), side = .045 * Math.sin(s * .9) + .20 * e * Math.sin(k * 4.3), nod = .10 * e * Math.cos(k * 9.5);
       return { base: {}, head: { pivot: [0, -1.24, 0], move: [0, y, 0], turn: [.03 * Math.sin(s * 1.1), .14 * Math.sin(s * .5), side] }, group: [1, 2, 3], jaw: { 0: 0 }, tall: 1 + y / .62, own: { 2: [nod, 0, 0], 3: [nod, .3, -.10] } };
+    } },
+  { name: 'Машинка', note: 'Ця машинка везе ялинку.\nІ щодня ми з тобою\nна день ближче.',
+    parts: [
+      { c: [0, -1.12, 0], pick: .75, make: turned(-.62, g => {
+        for (const x of [-.56, .56]) { g.tube([[x, 0, -.40], [x, 0, .40]], () => .05, HOOF, { step: .08 }); for (const z of [-.45, .45]) { g.ball([x, 0, z], [.30, .30, .155], [.13, .075, .085], { step: .07 }); g.ball([x, 0, z * 1.18], [.155, .155, .105], CREAM, { step: .06 }); g.ball([x, 0, z * 1.40], [.05, .05, .04], RED, { step: .05 }); } }
+        g.cube([0, .06, 0], [.80, .07, .34], HOOF, { step: .08 });
+      }) },
+      { c: [0, -.76, 0], pick: .85, make: turned(-.62, g => {
+        g.cube([0, 0, 0], [1.02, .31, .54], RED, { step: .085 }); g.cube([0, -.19, 0], [1.05, .085, .565], CREAM, { step: .075 });
+        for (const z of [-1, 1]) { g.ball([1.0, .06, z * .30], [.10, .135, .135], [1, .80, .56], { step: .05 }); g.ball([1.055, .06, z * .30], [.07, .105, .105], [2.3, 1.45, .55], { step: .06, shine: -1 }); g.ball([-1.0, .02, z * .34], [.06, .08, .08], [1.3, .10, .05], { step: .06, shine: -1 }); g.ball([1.0, -.09, z * .47], [.05, .06, .075], PINK, { step: .06 }); }
+        g.tube([[1.02, -.015, -.15], [1.055, -.075, 0], [1.02, -.015, .15]], () => .020, INK, { step: .06 }); g.tube([[-1.0, -.24, -.22], [-1.20, -.25, -.22]], () => .055, [.60, .50, .42], { step: .06, shine: .8 });
+        g.tube([[.14, .05, .565], [.30, .05, .565]], () => .022, [1, .80, .45], { step: .06, shine: 1.2 });
+      }) },
+      { c: [-.10, -.24, 0], pick: .75, make: turned(-.62, g => {
+        g.cube([0, 0, 0], [.60, .36, .475], RED, { step: .08 }); g.cube([0, .30, 0], [.62, .075, .50], CREAM, { step: .07 });
+        const pane = [.075, .10, .17]; for (const x of [-.27, .27]) g.cube([x, .02, 0], [.205, .19, .505], pane, { step: .5, shine: 1.3 }); g.cube([.03, .02, 0], [.605, .19, .36], pane, { step: .5, shine: 1.3 }); g.cube([-.03, .02, 0], [.605, .17, .33], pane, { step: .5, shine: 1.3 });
+      }) },
+      { c: [-.06, .34, 0], pick: .85, make: turned(-.62, g => { // ялинка на даху
+        g.tube([[.78, 0, 0], [1.06, 0, 0]], () => .075, [.42, .20, .09], { step: .07 }); const cone = (x0, x1, r) => g.surf((u, v) => { const a = (u - .5) * TAU, q = 1 + .06 * Math.sin(a * 9), k = v < .15 ? v / .15 : 1 - (v - .15) / .85; return [lerp(x0, x1, v), Math.sin(a) * r * k * q, Math.cos(a) * r * k * q]; }, { col: (u, v) => [.055 + .05 * v, .34 + .12 * v, .13], nu: 40, nv: 16, step: .07 });
+        cone(.82, -.10, .385); cone(.38, -.62, .325); cone(-.12, -1.08, .245);
+        [[.52, 1.1, .33], [.40, 2.4, .30], [.60, .1, .34], [.08, 1.5, .285], [-.02, .5, .27], [.12, 2.5, .285], [-.42, 1.2, .20], [-.40, 2.3, .20], [-.50, .3, .18]].forEach(([x, a, r], i) => g.ball([x, Math.sin(a) * r, Math.cos(a) * r], [.062, .062, .062], [RED, [1, .66, .16], [.95, .86, .74]][i % 3], { step: .05, shine: 1.4 })); g.ball([-1.10, 0, 0], [.075, .075, .075], [1.7, 1.0, .25], { step: .05, shine: -1 });
+        for (const x of [.34, -.34]) { const r = x > 0 ? .37 : .29; g.tube(Array.from({ length: 13 }, (_, i) => { const a = lerp(-.35, Math.PI + .35, i / 12); return [x, Math.sin(a) * r - .02, Math.cos(a) * r * 1.08]; }), () => .026, CREAM, { step: .05 }); }
+      }) }
+    ],
+    talk: { any: ['Біп-біп!', 'Везу ялинку, не трясіть', 'Пристебни пасок', 'Далеко, але я швидка'], food: ['Оце пальне!', 'Повний бак вітамінів'], night: ['Фари пригасила, сплю', 'Тсс, я в гаражі'] },
+    act: { at: 1.0, wait: 2.4, play: 'beep', spit: ['oO0·', [[1, .93, .8], [.80, .74, .70]]] },
+    glow: { at: [.98, -.66, .72], col: [1, .62, .22] }, // фари
+    pose(t, s) { // дирчить, здає назад, підстрибує й сигналить
+      const k = t - 1.0, live = t > 0 && t < 12, back = live && k < 0 ? smooth(-.7, -.05, k) : 0, e = live && k >= 0 ? Math.exp(-k * .95) : 0, d = -.16 * back + e * (.30 * Math.sin(k * 4.6) - .16 * Math.cos(k * 4.6)), hop = live && k > 0 ? .13 * Math.abs(Math.sin(k * 7)) * Math.exp(-k * 1.7) : 0, hum = .006 * Math.sin(s * 31) * (1 + 1.6 * back);
+      return { base: { move: [d * .81, hop + hum, d * .58], turn: [0, .06 * Math.sin(s * .5), .05 * back - .09 * e * Math.sin(k * 7)] }, head: { pivot: [-.1, -.5, 0], move: [0, .008 * Math.sin(s * 2.2) + .3 * hop, 0], turn: [.02 * Math.sin(s * 1.3), 0, .015 * Math.sin(s * 1.7) + .10 * e * Math.sin(k * 7 - .8)] }, group: [2, 3] };
     } }
 ];
