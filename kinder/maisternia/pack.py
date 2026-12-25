@@ -1,5 +1,5 @@
 """pack.py <тека-виходу> <вид...>: шари світла -> webp для сцени + пробний кадр із тією самою проявкою, що й у браузері.
-<вид>.webp   колір: (c / 6) ^ (1/2.6)
+<вид>.webp   колір: (c / 6) ^ (1/3.4): кімната темна, і так на темне припадає більше відтінків
 <вид>-m.webp пів розміру (для чітких чверть), зліва частки вогню, гірлянд, ламп (rgb); справа відстань (r: 1 - .35 / (d + .35))"""
 import sys, os, numpy as np, OpenEXR
 from PIL import Image
@@ -20,9 +20,9 @@ def tone(c, ex=1.):
     c = c * ex; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); return np.clip(c, 0, 1) ** (1 / 2.2)
 def save(im, out, v):
     """<вид>.webp для великого екрана, -t для телефона, -s легка: вона є одразу, поки їде чітка"""
-    im.save(os.path.join(out, v + '.webp'), quality=84, method=6)
-    for tail, w, q in (('-t', 3200, 82), ('-s', 1120, 78)):
-        i = im if im.width <= w else im.resize((w, round(im.height * w / im.width)), Image.LANCZOS); i.save(os.path.join(out, v + tail + '.webp'), quality=q, method=6)
+    im.save(os.path.join(out, v + '.webp'), quality=92, method=5)
+    for tail, w, q in (('-t', 3200, 90), ('-s', 1120, 80)):
+        i = im if im.width <= w else im.resize((w, round(im.height * w / im.width)), Image.LANCZOS); i.save(os.path.join(out, v + tail + '.webp'), quality=q, method=5)
 def small(a, h, w): return np.stack([np.asarray(Image.fromarray(a[..., i]).resize((w, h), Image.BOX)) for i in range(a.shape[-1])], -1)
 def sh(im, al):
     """світло навколо точки: дев'ять чисел на колір (уже згорнуті з косинусом і поділені на пі). Осі сцени: x праворуч, y вгору, z до глядача"""
@@ -42,7 +42,7 @@ if __name__ == '__main__':
     for v in [v for v in sys.argv[2:] if v[0] != 'p']:
         ch = load(v); q = {g: rgb(ch, g) for g in G}; al = q['rest'][..., 3]; tot = sum(q[g][..., :3] for g in G).clip(0); H, W = al.shape
         if (al < .999).any(): tot = fill(tot, al)
-        enc = np.clip(tot / 6, 0, 1) ** (1 / 2.6); r = np.random.default_rng(1).uniform(-.5, .5, enc.shape); full = Image.fromarray(np.clip(enc * 255 + r * .8 + .5, 0, 255).astype(np.uint8)); save(full, out, v)
+        full = Image.fromarray((np.clip(tot / 6, 0, 1) ** (1 / 3.4) * 255 + .5).astype(np.uint8)); save(full, out, v)
         n = 4 if W > 3000 else 2; h, w = H // n, W // n; lum = {g: small((q[g][..., :3] @ L)[..., None].astype(np.float32), h, w)[..., 0] for g in G}; s = sum(lum.values()) + 1e-4; m = np.stack([lum[g] / s for g in ('fire', 'bulbs', 'lamp')], -1); d = [ch[n] for n in ch if 'depth' in n.lower()][0].astype(np.float32); d = d[..., 0] if d.ndim == 3 else d; d = np.asarray(Image.fromarray(np.where(np.isfinite(d) & (d < 90), d, 90)).resize((w, h), Image.NEAREST)); dd = np.repeat((1 - .35 / (d + .35))[..., None], 3, -1)
         Image.fromarray((np.clip(np.concatenate([m, dd], 1), 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(out, v + '-m.webp'), quality=86, method=6)
         Image.fromarray((tone(tot, float(os.environ.get('EX', 1.))) * 255).astype(np.uint8)).save(os.path.join(TMP, 'look_%s.png' % v)); print(v, W, H, {g: round(float((q[g][..., :3] @ L).mean()), 4) for g in G}, os.path.getsize(os.path.join(out, v + '.webp')) // 1024, 'КБ', os.path.getsize(os.path.join(out, v + '-m.webp')) // 1024, 'КБ')
