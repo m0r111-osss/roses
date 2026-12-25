@@ -56,8 +56,8 @@ const ORNAMENTS = [
 ];
 const TREE_ = () => M_.tree || { p: [-1.5, 0, -1.27], r: .56, h: 2.06 }, treeR = y => { const T = TREE_(), t = (y / 10 - .24) / (T.h - .26); return t < 0 || t > .97 ? 0 : 9.7 * (T.r * Math.pow(1 - t, .88) + .035); };
 
-/* ---- свічки: 0..5 стоять у кімнаті, 6 на полиці ---- */
-const CANDLES = Array.from({ length: 7 }, () => ({ on: 1, k: 1, since: 9 }));
+/* ---- свічки: 0..5 стоять у кімнаті ---- */
+const CANDLES = Array.from({ length: 6 }, () => ({ on: 1, k: 1, since: 9 }));
 function candleTap(i) { const c = CANDLES[i]; c.on = c.on ? 0 : 1; c.since = 0; play(c.on ? 'match' : 'puff'); knows('candle'); paintUI(); }
 const candleDark = () => M_.flames.map((f, i) => [f[0], f[1], f[2], (1 - CANDLES[i].k) * (i < 2 ? .94 : .60)]);
 const smokeOf = (c, at, k) => { const S = []; if (c.on || c.since > 4.5) return S; for (let j = 0; j < 16; j++) { const a = c.since - j * .11; if (a < 0 || a > 2.8) continue; const f = Math.sin(Math.min(1, a / .5) * Math.PI / 2) * (1 - a / 2.8) * .34; S.push([at[0] + k * (.16 * Math.sin(a * 3.1 + 1) * a * .6), at[1] + k * (.1 + a * .85), at[2], k * (.05 + .13 * a), k * (.10 + .16 * a), .30 * f, .27 * f, .25 * f, 0]); } return S; };

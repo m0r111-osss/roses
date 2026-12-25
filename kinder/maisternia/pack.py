@@ -9,6 +9,22 @@ def load(v):
     p = OpenEXR.File(os.path.join(TMP, 'pano_%s.exr' % v)).parts; ch = {}
     for q in p:
         for k, c in q.channels.items(): ch[(q.name() + '.' if len(p) > 1 else '') + k] = c.pixels
+    return patch(ch, v) if os.environ.get('LATKA') and v[0] in 'snc' else ch
+def patch(ch, v):
+    """LATKA=<тека>:<номер>: поверх повної панорами лягає шматок із napys.py, край м'яко розчинений"""
+    import json
+    d, n = os.environ['LATKA'].split(':'); f = os.path.join(d, 'pano_%s_%s' % (v, n))
+    if not os.path.exists(f + '.json'): return ch
+    J = json.load(open(f + '.json')); x, y, w, h = J['x'], J['y'], J['w'], J['h']; e = max(8, min(w, h) // 9); m = np.ones((h, w), np.float32); r = np.clip((np.arange(e) + .5) / e, 0, 1); r = r * r * (3 - 2 * r)
+    if x > 0: m[:, :e] *= r
+    if x + w < J['W']: m[:, -e:] *= r[::-1]
+    if y > 0: m[:e] *= r[:, None]
+    if y + h < J['H']: m[-e:] *= r[::-1][:, None]
+    P = OpenEXR.File(f + '.exr').parts; new = {(q.name() + '.' if len(P) > 1 else '') + k: c.pixels for q in P for k, c in q.channels.items()}; assert set(new) == set(ch), set(new) ^ set(ch)
+    for k in ch:
+        a, b = np.array(ch[k]), new[k]; assert a.shape[:2] == (J['H'], J['W']) and b.shape[:2] == (h, w), (k, a.shape, b.shape); q = m if a.ndim == 2 else m[..., None]; old = a[y:y + h, x:x + w].astype(np.float32); diff = np.abs(np.nan_to_num(old - b))[m < .2]
+        a[y:y + h, x:x + w] = b if 'depth' in k.lower() else old * (1 - q) + b.astype(np.float32) * q; ch[k] = a
+        if 'bulbs' in k: print(v, k, 'на краю відрізняється на', round(float(diff.mean()), 5), 'із', round(float(np.abs(old).mean()), 4))
     return ch
 def rgb(ch, g):
     k = [n for n in ch if g in n.split('.')]; a = ch[k[0]][..., :4] if len(k) == 1 else np.stack([next(ch[n] for n in k if n.endswith('.' + c)) for c in 'RGBA'], -1); return np.nan_to_num(a.astype(np.float32)) * np.array([MIX[g]] * 3 + [1.], np.float32)
