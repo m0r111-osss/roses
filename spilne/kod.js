@@ -121,7 +121,7 @@ function Kod(S) {
     const code = new Uint8Array(GC * GR * 4), cols = GC > 160 ? S.cell ? Math.round(GC / 78) : 3 : GC > 80 ? 2 : 1, w = Math.floor(GC / cols); let n = 0;
     for (let k = 0; k < cols; k++) for (let y = 0; y < GR; y++) { let u = 0; for (const [s, c] of lines[n++ % lines.length]) for (const z of s) { if (u >= w - 2) { u = 2; if (++y >= GR) break; } if (y < GR) code.set([Math.max(0, CH.indexOf(z)), c, 0, 255], (y * GC + k * w + u + 1) * 4); u++; } }
     if (fb) { for (const k of ['A', 'V', 'K']) gl.deleteTexture(fb[k]); for (const k of ['scene', 'g0', 'g1', 'hdr', 'b1', 'b2', 'c1', 'c2']) if (fb[k]) { gl.deleteTexture(fb[k].t); gl.deleteFramebuffer(fb[k].b); } gl.deleteFramebuffer(fb.ms); gl.deleteRenderbuffer(fb.rc); gl.deleteRenderbuffer(fb.rd); }
-    { const q = S.cell ? [[5, 7.5], [4, 6], [3.2, 4.8], [2.4, 3.6]][tier] : TIERS[tier]; SW = Math.round(GC * q[0]); SH = Math.round(GR * q[1]); } const scene = target(SW, SH); gl.bindTexture(gl.TEXTURE_2D, scene.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    { const q = S.cell ? [[5, 7.5], [4, 6], [3.2, 4.8], [2.4, 3.6]][tier] : TIERS[tier]; SW = Math.round(GC * q[0]); SH = Math.round(GR * q[1]); if (S.cell && SW > 4000) { SH = Math.round(SH * 4000 / SW); SW = 4000; } } const scene = target(SW, SH); gl.bindTexture(gl.TEXTURE_2D, scene.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     const FM = deep ? HF : gl.RGBA8, ms = gl.createFramebuffer(), rc = gl.createRenderbuffer(), rd = gl.createRenderbuffer(), n4 = Math.min(4, deep ? (gl.getInternalformatParameter(gl.RENDERBUFFER, FM, gl.SAMPLES) || [0])[0] || 0 : gl.getParameter(gl.MAX_SAMPLES)); gl.bindFramebuffer(gl.FRAMEBUFFER, ms);
     gl.bindRenderbuffer(gl.RENDERBUFFER, rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n4, FM, SW, SH); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rc);
     gl.bindRenderbuffer(gl.RENDERBUFFER, rd); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n4, gl.DEPTH_COMPONENT24, SW, SH); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rd);
@@ -162,7 +162,7 @@ function Kod(S) {
   function tick(now) {
     requestAnimationFrame(tick); if (!K.W || !K.H) return fit(); const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; clock += dt; K.t += dt * (calm ? .4 : 1); render(dt);
     // якщо пристрій не встигає, картинка під символами стає грубішою, а самі символи ні
-    if (raw < .4 && seen++ > 40) { slow = slow ? slow * .95 + raw * .05 : raw; if (slow > .036 && tier < TIERS.length - 1) { tier++; slow = 0; seen = 0; layout(); } }
+    if (K.busy > 0) K.busy -= dt; else if (raw < .4 && seen++ > 40) { slow = slow ? slow * .95 + raw * .05 : raw; if (slow > .036 && tier < TIERS.length - 1) { tier++; slow = 0; seen = 0; layout(); } }
   }
   document.body.classList.toggle('wall', wall);
   Object.assign(window, { kod: { K, step(s, n = 1) { for (let i = 0; i < n; i++) { K.t += s / n; clock += s / n; render(s / n); } }, at(t) { K.t = t; render(1 / 30); }, skip() { clock = 99; }, get info() { return [tier, GC + 'x' + GR, SW + 'x' + SH].join(' '); } } });

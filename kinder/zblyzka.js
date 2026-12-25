@@ -115,7 +115,7 @@ const NEAR = {
 };
 const EATEN = [0, 0, 0, 0], TABLED = [0, 1, 2, 3].map(i => ({ table: i, peeled: 0 }));
 /* звідки річ прилетіла: станція, місце на ній і скільки вона там займає */
-const nearFrom = () => { const i = G.thing; return i.table !== undefined ? { k: 0, p: apply(orangeAt(i.table), [0, 0, 0]), s: .59 } : i.mug ? { k: 0, p: [-11.1, 0, -9.7], s: 1.30 } : { k: 1, p: [i.x, i.y, .05], s: NEAR[G.near].size }; };
+const nearFrom = () => { const i = G.thing; return i.table !== undefined ? { k: 0, p: apply(orangeAt(i.table), [0, 0, 0]), s: .59 } : i.mug ? { k: 0, p: MUG_AT, s: 1.30 } : { k: 1, p: [i.x, i.y, .05], s: NEAR[G.near].size }; };
 const steamAt = (t, at, k, a = 1) => { const S = []; for (let i = 0; i < 26; i++) { const p = (t / LOOP * 4 + i / 22) % 1, d = .55 * a * Math.sin(p * Math.PI) * (.4 + .6 * rnd_(i)); if (d > .03) S.push([at[0] + k * (.20 * Math.sin(p * 7 + i * 2.1) * (.4 + p) + .10 * Math.sin(i * 5)), at[1] + p * 1.45 * k, at[2] + .1, (.16 + .20 * p) * k, (.20 + .26 * p) * k, .10 * d, .080 * d, .062 * d, 0]); } return S; };
 function take(key, thing) { G.near = key; G.thing = thing; G.day = -1; G.want = 1; clearTimeout(G.late); G.late = 0; NEAR[key].open(thing); play('whoosh'); $('say').classList.remove('on'); $('bubble').classList.remove('on'); paintUI(); go('near', NEAR[key].tip(thing)); }
 
