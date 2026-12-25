@@ -9,8 +9,8 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#5e4327">
-<link rel="stylesheet" href="../spilne/kod.css?v=3">
-<link rel="stylesheet" href="shryft.css?v=3">
+<link rel="stylesheet" href="../spilne/kod.css?v=4">
+<link rel="stylesheet" href="shryft.css?v=4">
 <style>
 body{background:#5e4327;--pen:CvC,CvL,"Marker Felt",cursive;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 nav button,#back{background:#05060d99}
@@ -57,10 +57,21 @@ nav button,#back{background:#05060d99}
 #done{min-height:44px;padding:0 18px;color:#9c1420;font:600 23px/1 var(--pen)}
 @media (min-aspect-ratio:21/20){#note{left:auto;right:5vw;bottom:auto;top:50%;transform:translate(0,-30%) rotate(-7deg) scale(.3)}#note.on{transform:translate(0,-50%) rotate(-1.5deg) scale(1)}}
 @media (min-width:700px) and (min-height:700px) and (pointer:coarse){#note,#rooms,#say,#tip,#hint{zoom:1.3}#bubble{font-size:25px}}@media (min-width:700px) and (min-height:700px) and (pointer:coarse) and (min-aspect-ratio:21/20){#note{zoom:1;right:3vw}} /* планшет: написи більші */
-@media (prefers-reduced-motion:reduce){#note{transition:opacity .3s,visibility .3s}}
+@media (min-width:2200px) and (min-height:1100px) and (pointer:fine){#note,#rooms,#say,#tip,#hint,nav,#back,#letters,#shut,#polaroid div,#snapday{zoom:1.55}#bubble{font-size:31px;max-width:270px;padding:14px 22px}} /* монітор 4K: написи більші */
+/* поки кімната їде, запалюється гірлянда: чотирнадцять лампочок, як чотирнадцять яєць */
+#load{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:26px;padding:0 5vw;background:radial-gradient(ellipse 90% 70% at 50% 42%,#54351a,#2a170b 60%,#160b05);transition:opacity 1s .25s,visibility 1s .25s}
+#load svg{width:min(700px,90vw);height:auto;overflow:visible}
+#load .g{fill:var(--c);opacity:0;filter:blur(9px)}#load .s{fill:#24391f}#load .b{fill:color-mix(in srgb,var(--c) 26%,#2a1a10);stroke:#0003}
+#load g,#load circle,#load path{transition:opacity .7s,fill .5s}
+#load .lit .g{opacity:.55}#load .lit .b{fill:color-mix(in srgb,var(--c) 72%,#fff6dc)}
+#load .turn .g{animation:turn 1.3s ease-in-out infinite}@keyframes turn{50%{opacity:.42}}
+#load p{margin:0;font:600 clamp(24px,2.1vw,44px)/1.1 var(--pen);color:#ffe2b8;text-align:center}
+body.ready #load{opacity:0;visibility:hidden}body:not(.ready) #hint{z-index:6}.fail #hint{display:none}.wall #load{transition:none}
+@media (prefers-reduced-motion:reduce){#note{transition:opacity .3s,visibility .3s}#load .turn .g{animation:none;opacity:.3}}
 </style>
 </head>
 <body>
+<div id="load" role="progressbar" aria-label="Кімната вантажиться" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 700 150" aria-hidden="true"><path d="M20 26 Q130 136 240 14 Q350 130 460 14 Q570 136 680 26" fill="none" stroke="#2f4a2c" stroke-width="3.5"/><g class="turn" style="--c:#ffb347" transform="translate(44 47) rotate(-8)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ff6a4d" transform="translate(91 73) rotate(6)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ffd97a" transform="translate(138 77) rotate(-3)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#8fd17a" transform="translate(185 60) rotate(9)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ffb347" transform="translate(232 22) rotate(-6)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ff6a4d" transform="translate(279 48) rotate(4)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ffd97a" transform="translate(326 69) rotate(0)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#8fd17a" transform="translate(374 69) rotate(-8)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ffb347" transform="translate(421 48) rotate(6)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ff6a4d" transform="translate(468 22) rotate(-3)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ffd97a" transform="translate(515 60) rotate(9)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#8fd17a" transform="translate(562 77) rotate(-6)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ffb347" transform="translate(609 73) rotate(4)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g><g style="--c:#ff6a4d" transform="translate(656 47) rotate(0)"><circle class="g" cy="19" r="30"/><path class="s" d="M-4-1h8v8h-8z"/><path class="b" d="M-5 7h10c5 8 5 14 0 20q-5 6-10 0c-5-6-5-12 0-20z"/></g></svg><p>Запалюю світло в кімнаті…</p></div>
 <canvas id="c" tabindex="0" aria-label="Кімната: стіл із коробкою шоколадних яєць, полиця для іграшок, фото, камін і ялинка, яку можна прикрасити. Пробіл бере сьогоднішнє яйце"></canvas>
 <button id="back" hidden aria-label="Назад до полиці"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
 <nav>
@@ -78,16 +89,16 @@ nav button,#back{background:#05060d99}
 <div id="flash"></div>
 <section id="polaroid" hidden><figure><canvas id="snap"></canvas><figcaption id="snapday"></figcaption></figure><div><button id="keepsnap">Зберегти фото</button><button id="unsnap">Закрити</button></div></section>
 <div id="say" role="status"></div>
-<script src="../spilne/kod.js?v=3"></script>
-<script src="foto.js?v=3"></script>
-<script src="igrashky.js?v=3"></script>
-<script src="gra.js?v=3"></script>
-<script src="lviv.js?v=3"></script>
-<script src="skrynka.js?v=3"></script>
-<script src="zblyzka.js?v=3"></script>
-<script src="kimnata/stiny.js?v=3"></script>
-<script src="kimnata/svitlo.js?v=3"></script>
-<script src="svit.js?v=3"></script>
-<script src="kinder.js?v=3"></script>
+<script src="../spilne/kod.js?v=4"></script>
+<script src="foto.js?v=4"></script>
+<script src="igrashky.js?v=4"></script>
+<script src="gra.js?v=4"></script>
+<script src="lviv.js?v=4"></script>
+<script src="skrynka.js?v=4"></script>
+<script src="zblyzka.js?v=4"></script>
+<script src="kimnata/stiny.js?v=4"></script>
+<script src="kimnata/svitlo.js?v=4"></script>
+<script src="svit.js?v=4"></script>
+<script src="kinder.js?v=4"></script>
 </body>
 </html>
