@@ -14,11 +14,11 @@ float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i)
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*ns(p);p=p*2.03+vec2(17.,9.);a*=.5;}return s;}
 `;
 const VS_FULL = GLSL + 'out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,.9999,1);}';
-const FS_PICK = GLSL + NOISE + `uniform sampler2D T,V,O;uniform vec2 grid;uniform int NG;out vec4 o;
+const FS_PICK = GLSL + NOISE + `uniform sampler2D T,V,O;uniform vec2 grid;uniform int NG,odd,step_;out vec4 o;
 void main(){vec2 c=floor(gl_FragCoord.xy);vec4 p[6];float mx=0.;
   for(int j=0;j<6;j++)for(int i=0;i<4;i++){vec3 s=textureLod(T,(c+vec2((float(i)+.5)/4.,1.-(float(j)+.5)/6.))/grid,0.).rgb;float l=mix(dot(s,vec3(.42,.42,.2)),max(s.r,max(s.g,s.b)),.75);p[j][i]=l;mx=max(mx,l);}
   float lv=pow(clamp(mx*1.05,0.,1.),.85),be=1e9,k=lv*.87/(mx+1e-4);int last=int(texelFetch(O,ivec2(c),0).r*255.+.5),best=0;
-  if(mx>.085)for(int g=0;g<NG;g++){float e=0.;for(int j=0;j<6;j++){vec4 d=p[j]*k-texelFetch(V,ivec2(j,g),0);e+=dot(d,d);}e+=h1(c+vec2(float(g)*17.3,float(g)*5.7))*(.45+1.5*lv);if(g==last)e-=.16;if(e<be){be=e;best=g;}}
+  if(mx>.085)for(int n=-1;n<NG;n+=n<0?1:step_){int g=n<0?last:(n+odd)%NG;float e=0.;for(int j=0;j<6;j++){vec4 d=p[j]*k-texelFetch(V,ivec2(j,g),0);e+=dot(d,d);}e+=h1(c+vec2(float(g)*17.3,float(g)*5.7))*(.45+1.5*lv);if(g==last)e-=.16;if(e<be){be=e;best=g;}}
   o=vec4(float(best)/255.,0,0,1);}`;
 const FS_GLYPH = GLSL + NOISE + `uniform sampler2D T,I,A,K;uniform vec2 cell,grid,focus;uniform float H,rev,glow;out vec4 o;
 vec3 syn(float k){return k<.5?vec3(.62,.70,.86):k<1.5?vec3(1.,.42,.55):k<2.5?vec3(1.,.70,.32):k<3.5?vec3(.52,.86,.52):k<4.5?vec3(.45,.50,.62):vec3(.42,.78,1.);}
@@ -39,16 +39,16 @@ void main(){vec3 c=textureLod(T,uv,0.).rgb,b=vec3(0);for(int i=1;i<7;i++){float 
 /* глибокий режим: сяйво, тон і фінал з «Озера» */
 const FS_DOWN = GLSL + `in vec2 uv;uniform sampler2D T;uniform vec2 px;out vec4 o;void main(){vec3 c=vec3(0);for(int i=0;i<4;i++)c+=min(texture(T,uv+(vec2(i&1,i>>1)*2.-1.)*px).rgb,vec3(6.));c*=.25;float l=max(c.r,max(c.g,c.b));o=vec4(c*smoothstep(.28,1.1,l),1);}`;
 const FS_BLUR = GLSL + `in vec2 uv;uniform sampler2D T;uniform vec2 px;out vec4 o;void main(){vec3 c=vec3(0);float s=0.;for(int i=-6;i<=6;i++){float w=exp(-float(i*i)/14.);c+=texture(T,uv+px*float(i)).rgb*w;s+=w;}o=vec4(c/s,1);}`;
-const FS_TONE = GLSL + `in vec2 uv;uniform sampler2D T,G,G2;out vec4 o;void main(){vec3 c=texture(T,uv).rgb+texture(G,uv).rgb*.42+texture(G2,uv).rgb*.42;vec2 q=uv-vec2(.5,.52);c*=(1.-.95*dot(q,q))*1.20;c=max(c,0.);
+const FS_TONE = GLSL + `in vec2 uv;uniform sampler2D T,G,G2;out vec4 o;void main(){vec3 c=texture(T,uv).rgb+texture(G,uv).rgb*.42+texture(G2,uv).rgb*.42;vec2 q=uv-vec2(.5,.52);c*=(1.-.40*dot(q,q))*1.30;c=max(c,0.);
   c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.12);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.05)),1);}`;
-const FS_DEEP = GLSL + NOISE + `uniform sampler2D T,I,A,K;uniform vec2 cell,grid,focus;uniform float H,rev;out vec4 o;
+const FS_DEEP = GLSL + NOISE + `uniform sampler2D T,I,A,K,V;uniform vec2 cell,grid,focus;uniform float H,rev,soft;out vec4 o;
 vec3 syn(float k){return k<.5?vec3(.62,.70,.86):k<1.5?vec3(1.,.42,.55):k<2.5?vec3(1.,.70,.32):k<3.5?vec3(.52,.86,.52):k<4.5?vec3(.45,.50,.62):vec3(.42,.78,1.);}
 void main(){vec2 p=vec2(gl_FragCoord.x,H-gl_FragCoord.y),cf=floor(p/cell),fc=vec2(cf.x,grid.y-1.-cf.y);ivec2 q=ivec2(p-cf*cell);int cw=int(cell.x);
   int g=int(texelFetch(I,ivec2(fc),0).r*255.+.5);vec4 k=texelFetch(K,ivec2(cf),0);int kg=int(k.r*255.+.5);
   float a=texelFetch(A,ivec2(g*cw+q.x,q.y),0).r,b=texelFetch(A,ivec2(kg*cw+q.x,q.y),0).r;
   vec2 uv=vec2(p.x/cell.x/grid.x,1.-p.y/cell.y/grid.y);vec3 s=texture(T,uv).rgb,m=vec3(0);for(int i=0;i<4;i++)m+=texture(T,(fc+.25+.5*vec2(i&1,i>>1))/grid).rgb;m*=.25;
-  float l=max(m.r,max(m.g,m.b));vec3 v=mix(s,m,.25);v=v*(1.85-.68*l)+.05*v/(l+.05);vec3 c=mix(s*.37,min(v,vec3(1.15)),a);
-  vec3 cc=syn(k.g*255.);c+=mix(cc,m/(l+.02),.45)*b*.26*(1.-smoothstep(.07,.20,l));   // у темряві проступає сам код
+  float l=max(m.r,max(m.g,m.b));vec3 v=mix(s,m,.25);v=v*(1.85-.68*l)+.05*v/(l+.05);float ink=0.;if(soft>0.){for(int j=0;j<6;j++)ink+=dot(texelFetch(V,ivec2(j,g),0),vec4(1));ink/=31.2;}vec3 c=mix(mix(s*.37,min(v,vec3(1.15)),a),s*(1.+(.62-.20*l)*(a-ink)),soft); // ink: скільки чорнила в знаку, тож середня яскравість клітинки рівно така, як у сцени
+  vec3 cc=syn(k.g*255.);c+=mix(cc,m/(l+.02),.45)*b*mix(.26,.06,soft)*(1.-smoothstep(.07,.20,l));   // у темряві проступає сам код
   float d=length((cf+.5-grid*focus)*vec2(1.,1.5))/length(grid*vec2(.5,.8)),th=d*.72+h1(cf+3.)*.28,on=smoothstep(th-.035,th+.035,rev*1.08-.04),fl=on*(1.-on)*4.;
   c=mix(cc*b*(.62+.25*h1(cf*.7+9.)),c,on)+fl*max(a,b)*vec3(1.,.55,.45)*.8;o=vec4(c,1);}`;
 
@@ -103,7 +103,7 @@ function Kod(S) {
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(free.p); bind(free, 'T', 0, fb.t); gl.uniform2f(free.u.px, 1 / SW, 1 / SH); gl.uniform1f(free.u.glow, K.raw ? 0 : S.glow || .2); gl.uniform1f(free.u.seed, film ? 0 : clock % 7); K.full();
   }
   const TIERS = [[6, 9], [5, 7], [4, 6], [3, 5]]; let tier = film ? 0 : matchMedia('(pointer:coarse)').matches ? 1 : 0;
-  let cw, ch, GC, GR, SW, SH, fb = null, flip = 0, clock = film ? 99 : 0;
+  let cw, ch, GC, GR, SW, SH, fb = null, flip = 0, clock = film || S.intro === false ? 99 : 0;
   const lines = (() => { // код сцени, розкладений на рядки й пофарбований
     const RE = /(\/\/.*|\/\*.*?\*\/)|("[^"]*"|'[^']*'|`[^`]*`)|(\d*\.?\d+)|([A-Za-z_$][\w$]*)(\s*\()?|(\s+)|([^\w\s])/g, WORD = /^(const|let|for|if|else|return|function|new|of|continue|break|while)$/;
     const src = S.code.map(f => f.toString()).join('\n\n').replace(/([;{]) (?=\S)/g, '$1\n').replace(/(\S) }/g, '$1\n}');
@@ -112,16 +112,16 @@ function Kod(S) {
   })();
   function layout() {
     if (free) return layoutFree(); const d = film ? 1 : clamp(devicePixelRatio || 1, 2, 3), W = K.W, H = K.H; cv.width = Math.round(W * d); cv.height = Math.round(H * d);
-    cw = Math.max(film ? 5 : 6, Math.round(Math.min(cv.width / 2.04, cv.height / 3.15) / (W > H ? S.cells?.[1] || 74 : S.cells?.[0] || 62)), Math.ceil(cv.width / 380)); ch = Math.round(cw * 1.5); GC = Math.ceil(cv.width / cw); GR = Math.ceil(cv.height / ch);
+    cw = Math.max(film ? 5 : 6, Math.round(Math.min(cv.width / 2.04, cv.height / 3.15) / (W > H ? S.cells?.[1] || 74 : S.cells?.[0] || 62)), Math.ceil(cv.width / 380)); if (S.cell) cw = Math.max(4, Math.round(S.cell * (film ? 2 : d))); ch = Math.round(cw * 1.5); GC = Math.ceil(cv.width / cw); GR = Math.ceil(cv.height / ch);
     const a = document.createElement('canvas'), x = a.getContext('2d', { willReadFrequently: true }); a.width = cw * CH.length; a.height = ch;
     x.fillStyle = '#000'; x.fillRect(0, 0, a.width, ch); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `bold ${(cw * 1.8).toFixed(1)}px Menlo,"SF Mono","DejaVu Sans Mono",Consolas,monospace`;
     [...CH].forEach((s, i) => { x.save(); x.beginPath(); x.rect(i * cw, 0, cw, ch); x.clip(); x.fillText(s, (i + .5) * cw, ch * .865, cw * 1.04); x.restore(); });
     const px = x.getImageData(0, 0, a.width, ch).data, N = DRAWN.length, cov = new Uint8Array(24 * N); // скільки чорнила в кожній частині знака
     for (let g = 0; g < N; g++) for (let j = 0; j < 6; j++) for (let i = 0; i < 4; i++) { let s = 0, n = 0; for (let y = Math.floor(j * ch / 6); y < Math.ceil((j + 1) * ch / 6); y++) for (let q = Math.floor(i * cw / 4); q < Math.ceil((i + 1) * cw / 4); q++) { s += px[(y * a.width + g * cw + q) * 4]; n++; } cov[(g * 6 + j) * 4 + i] = Math.min(255, s / n * 1.3); }
-    const code = new Uint8Array(GC * GR * 4), cols = GC > 160 ? 3 : GC > 80 ? 2 : 1, w = Math.floor(GC / cols); let n = 0;
+    const code = new Uint8Array(GC * GR * 4), cols = GC > 160 ? S.cell ? Math.round(GC / 78) : 3 : GC > 80 ? 2 : 1, w = Math.floor(GC / cols); let n = 0;
     for (let k = 0; k < cols; k++) for (let y = 0; y < GR; y++) { let u = 0; for (const [s, c] of lines[n++ % lines.length]) for (const z of s) { if (u >= w - 2) { u = 2; if (++y >= GR) break; } if (y < GR) code.set([Math.max(0, CH.indexOf(z)), c, 0, 255], (y * GC + k * w + u + 1) * 4); u++; } }
     if (fb) { for (const k of ['A', 'V', 'K']) gl.deleteTexture(fb[k]); for (const k of ['scene', 'g0', 'g1', 'hdr', 'b1', 'b2', 'c1', 'c2']) if (fb[k]) { gl.deleteTexture(fb[k].t); gl.deleteFramebuffer(fb[k].b); } gl.deleteFramebuffer(fb.ms); gl.deleteRenderbuffer(fb.rc); gl.deleteRenderbuffer(fb.rd); }
-    SW = GC * TIERS[tier][0]; SH = GR * TIERS[tier][1]; const scene = target(SW, SH); gl.bindTexture(gl.TEXTURE_2D, scene.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    { const q = S.cell ? [[5, 7.5], [4, 6], [3.2, 4.8], [2.4, 3.6]][tier] : TIERS[tier]; SW = Math.round(GC * q[0]); SH = Math.round(GR * q[1]); } const scene = target(SW, SH); gl.bindTexture(gl.TEXTURE_2D, scene.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     const FM = deep ? HF : gl.RGBA8, ms = gl.createFramebuffer(), rc = gl.createRenderbuffer(), rd = gl.createRenderbuffer(), n4 = Math.min(4, deep ? (gl.getInternalformatParameter(gl.RENDERBUFFER, FM, gl.SAMPLES) || [0])[0] || 0 : gl.getParameter(gl.MAX_SAMPLES)); gl.bindFramebuffer(gl.FRAMEBUFFER, ms);
     gl.bindRenderbuffer(gl.RENDERBUFFER, rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n4, FM, SW, SH); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rc);
     gl.bindRenderbuffer(gl.RENDERBUFFER, rd); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n4, gl.DEPTH_COMPONENT24, SW, SH); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rd);
@@ -135,9 +135,9 @@ function Kod(S) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fb.scene.t); gl.generateMipmap(gl.TEXTURE_2D);
     if (K.raw) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb.scene.b); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); return gl.blitFramebuffer(0, 0, SW, SH, 0, 0, cv.width, cv.height, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
     const from = flip ? fb.g0 : fb.g1, to = flip ? fb.g1 : fb.g0; flip ^= 1; gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, to.b); gl.viewport(0, 0, GC, GR); gl.useProgram(pick.p); bind(pick, 'T', 0, fb.scene.t); bind(pick, 'V', 1, fb.V); bind(pick, 'O', 2, from.t); gl.uniform2f(pick.u.grid, GC, GR); gl.uniform1i(pick.u.NG, DRAWN.length); K.full();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); const last = deep ? deep.last : glyph; gl.useProgram(last.p); bind(last, 'T', 0, fb.scene.t); bind(last, 'I', 1, to.t); bind(last, 'A', 2, fb.A); bind(last, 'K', 3, fb.K);
-    const u = last.u; gl.uniform2f(u.cell, cw, ch); gl.uniform2f(u.grid, GC, GR); gl.uniform2f(u.focus, ...S.focus); gl.uniform1f(u.H, cv.height); gl.uniform1f(u.rev, calm ? 1 : clamp((clock - .8) / 2.6)); if (u.glow) gl.uniform1f(u.glow, S.glow || .2); K.full();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to.b); gl.viewport(0, 0, GC, GR); gl.useProgram(pick.p); bind(pick, 'T', 0, fb.scene.t); bind(pick, 'V', 1, fb.V); bind(pick, 'O', 2, from.t); gl.uniform2f(pick.u.grid, GC, GR); gl.uniform1i(pick.u.NG, DRAWN.length); gl.uniform1i(pick.u.step_, S.cell ? 2 : 1); gl.uniform1i(pick.u.odd, S.cell ? flip & 1 : 0); K.full();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); const last = deep ? deep.last : glyph; gl.useProgram(last.p); bind(last, 'T', 0, fb.scene.t); bind(last, 'I', 1, to.t); bind(last, 'A', 2, fb.A); bind(last, 'K', 3, fb.K); if (last.u.V) bind(last, 'V', 4, fb.V);
+    const u = last.u; gl.uniform2f(u.cell, cw, ch); gl.uniform2f(u.grid, GC, GR); gl.uniform2f(u.focus, ...S.focus); gl.uniform1f(u.H, cv.height); gl.uniform1f(u.rev, calm ? 1 : clamp((clock - .8) / 2.6)); if (u.glow) gl.uniform1f(u.glow, S.glow || .2); if (u.soft) gl.uniform1f(u.soft, S.cell ? 1 : 0); K.full();
   }
 
   /* дотик: сцена сама вирішує, що робити з рухом, а тут лише пальці й меню, яке ховається */
