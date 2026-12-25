@@ -41,6 +41,7 @@ const FS_DOWN = GLSL + `in vec2 uv;uniform sampler2D T;uniform vec2 px;out vec4 
 const FS_BLUR = GLSL + `in vec2 uv;uniform sampler2D T;uniform vec2 px;out vec4 o;void main(){vec3 c=vec3(0);float s=0.;for(int i=-6;i<=6;i++){float w=exp(-float(i*i)/14.);c+=texture(T,uv+px*float(i)).rgb*w;s+=w;}o=vec4(c/s,1);}`;
 const FS_TONE = GLSL + `in vec2 uv;uniform sampler2D T,G,G2;out vec4 o;void main(){vec3 c=texture(T,uv).rgb+texture(G,uv).rgb*.42+texture(G2,uv).rgb*.42;vec2 q=uv-vec2(.5,.52);c*=(1.-.40*dot(q,q))*.92;c=max(c,0.);
   c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.12);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.05)),1);}`;
+const FS_PLAIN = GLSL + NOISE + `in vec2 uv;uniform sampler2D T;out vec4 o;void main(){o=vec4(texture(T,uv).rgb+(h1(gl_FragCoord.xy)-.5)/255.,1);}`; // plain: та сама картинка без символів
 const FS_DEEP = GLSL + NOISE + `uniform sampler2D T,I,A,K,V;uniform vec2 cell,grid,focus;uniform float H,rev,soft;out vec4 o;
 vec3 syn(float k){return k<.5?vec3(.62,.70,.86):k<1.5?vec3(1.,.42,.55):k<2.5?vec3(1.,.70,.32):k<3.5?vec3(.52,.86,.52):k<4.5?vec3(.45,.50,.62):vec3(.42,.78,1.);}
 void main(){vec2 p=vec2(gl_FragCoord.x,H-gl_FragCoord.y),cf=floor(p/cell),fc=vec2(cf.x,grid.y-1.-cf.y);ivec2 q=ivec2(p-cf*cell);int cw=int(cell.x);
@@ -92,7 +93,7 @@ function Kod(S) {
     gl.bindRenderbuffer(gl.RENDERBUFFER, rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n4, F, SW, SH); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rc); gl.bindRenderbuffer(gl.RENDERBUFFER, rd); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n4, gl.DEPTH_COMPONENT24, SW, SH); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rd);
     fb = { t, b, ms, rc, rd }; K.tier = tier; K.SW = SW; K.SH = SH; K.over = [1, 1]; K.aspect = cv.width / cv.height; GC = 'вільно'; GR = n4;
   }
-  const deep = S.deep && { down: program(VS_FULL, FS_DOWN), blur: program(VS_FULL, FS_BLUR), tone: program(VS_FULL, FS_TONE), last: program(VS_FULL, FS_DEEP) }, HF = deep && (gl.getExtension('EXT_color_buffer_float') ? gl.R11F_G11F_B10F : gl.RGBA8);
+  const deep = S.deep && { down: program(VS_FULL, FS_DOWN), blur: program(VS_FULL, FS_BLUR), tone: program(VS_FULL, FS_TONE), last: program(VS_FULL, S.plain ? FS_PLAIN : FS_DEEP) }, HF = deep && (gl.getExtension('EXT_color_buffer_float') ? gl.R11F_G11F_B10F : gl.RGBA8);
   const bright = (w, h) => { const t = gl.createTexture(), b = gl.createFramebuffer(); w = Math.max(1, Math.ceil(w)); h = Math.max(1, Math.ceil(h)); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, HF, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, b, w, h }; };
   function develop() { // сяйво й тон: з яскравої сцени виходить картинка, яку далі складуть символи
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); const pass = (pr, to, from, px, more = {}) => { gl.bindFramebuffer(gl.FRAMEBUFFER, to.b); gl.viewport(0, 0, to.w, to.h); gl.useProgram(pr.p); bind(pr, 'T', 0, from.t); let i = 1; for (const n in more) bind(pr, n, i++, more[n].t); if (pr.u.px) gl.uniform2f(pr.u.px, ...px); K.full(); };
@@ -110,8 +111,15 @@ function Kod(S) {
     let deep = 0; return src.split('\n').map(x => { const l = x.trim(), up = (l.match(/[{([]/g) || []).length, dn = (l.match(/[})\]]/g) || []).length, pad = Math.max(0, deep - (/^[})\]]/.test(l) ? 1 : 0)); deep = Math.max(0, deep + up - dn);
       const out = [[' '.repeat(Math.min(6, pad)), 0]]; for (const m of l.matchAll(RE)) { if (m[1]) out.push([m[1], 4]); else if (m[2]) out.push([m[2], 3]); else if (m[3]) out.push([m[3], 2]); else if (m[4]) { out.push([m[4], WORD.test(m[4]) ? 1 : m[5] ? 5 : 0]); if (m[5]) out.push([m[5], 0]); } else out.push([m[0], 0]); } return out; });
   })();
+  function layoutPlain() {
+    const d = film ? 1 : clamp(devicePixelRatio || 1, 1.5, 2.5), k = Math.min(1, 3840 / (K.W * d)); cv.width = Math.round(K.W * d * k); cv.height = Math.round(K.H * d * k); SW = Math.round(cv.width * [1, .86, .72, .6][tier]); SH = Math.round(cv.height * [1, .86, .72, .6][tier]); GC = 'чисто'; GR = cv.width;
+    if (fb) { for (const k of ['scene', 'hdr', 'b1', 'b2', 'c1', 'c2']) { gl.deleteTexture(fb[k].t); gl.deleteFramebuffer(fb[k].b); } gl.deleteFramebuffer(fb.ms); gl.deleteRenderbuffer(fb.rc); gl.deleteRenderbuffer(fb.rd); }
+    const scene = target(SW, SH), ms = gl.createFramebuffer(), rc = gl.createRenderbuffer(), rd = gl.createRenderbuffer(), n4 = Math.min(4, (gl.getInternalformatParameter(gl.RENDERBUFFER, HF, gl.SAMPLES) || [0])[0] || 0); gl.bindTexture(gl.TEXTURE_2D, scene.t); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR); gl.bindFramebuffer(gl.FRAMEBUFFER, ms);
+    for (const [r, f, a] of [[rc, HF, gl.COLOR_ATTACHMENT0], [rd, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]]) { gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n4, f, SW, SH); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, r); }
+    fb = { scene, ms, rc, rd, hdr: bright(SW, SH), b1: bright(SW / 3, SH / 3), b2: bright(SW / 3, SH / 3), c1: bright(SW / 10, SH / 10), c2: bright(SW / 10, SH / 10) }; K.tier = tier; K.SW = SW; K.SH = SH; K.over = [1, 1]; K.aspect = cv.width / cv.height;
+  }
   function layout() {
-    if (free) return layoutFree(); const d = film ? 1 : clamp(devicePixelRatio || 1, 2, 3), W = K.W, H = K.H; cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+    if (free) return layoutFree(); if (S.plain) return layoutPlain(); const d = film ? 1 : clamp(devicePixelRatio || 1, 2, 3), W = K.W, H = K.H; cv.width = Math.round(W * d); cv.height = Math.round(H * d);
     cw = Math.max(film ? 5 : 6, Math.round(Math.min(cv.width / 2.04, cv.height / 3.15) / (W > H ? S.cells?.[1] || 74 : S.cells?.[0] || 62)), Math.ceil(cv.width / 380)); if (S.cell) cw = Math.max(4, Math.round(S.cell * (film ? 2 : d))); ch = Math.round(cw * 1.5); GC = Math.ceil(cv.width / cw); GR = Math.ceil(cv.height / ch);
     const a = document.createElement('canvas'), x = a.getContext('2d', { willReadFrequently: true }); a.width = cw * CH.length; a.height = ch;
     x.fillStyle = '#000'; x.fillRect(0, 0, a.width, ch); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `bold ${(cw * 1.8).toFixed(1)}px Menlo,"SF Mono","DejaVu Sans Mono",Consolas,monospace`;
@@ -132,6 +140,7 @@ function Kod(S) {
   function render(dt) {
     if (free) return renderFree(dt); S.frame(K, K.t, dt);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, deep ? fb.hdr.b : fb.scene.b); gl.blitFramebuffer(0, 0, SW, SH, 0, 0, SW, SH, gl.COLOR_BUFFER_BIT, gl.NEAREST); if (deep) develop();
+    if (S.plain) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(deep.last.p); bind(deep.last, 'T', 0, fb.scene.t); return K.full(); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fb.scene.t); gl.generateMipmap(gl.TEXTURE_2D);
     if (K.raw) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb.scene.b); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); return gl.blitFramebuffer(0, 0, SW, SH, 0, 0, cv.width, cv.height, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
     const from = flip ? fb.g0 : fb.g1, to = flip ? fb.g1 : fb.g0; flip ^= 1; gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
