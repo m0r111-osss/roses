@@ -5,12 +5,21 @@
 <title>Ельфійка</title>
 <meta property="og:title" content="Ельфійка">
 <meta property="og:description" content="Одне яйце на день">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://m0r111-osss.github.io/roses/kinder/kartka.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="Ельфійка">
+<link rel="apple-touch-icon" href="ikona.png">
+<link rel="icon" href="ikona.png">
 <meta name="description" content="Одне яйце на день">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#5e4327">
-<link rel="stylesheet" href="../spilne/kod.css?v=4">
-<link rel="stylesheet" href="shryft.css?v=4">
+<link rel="stylesheet" href="../spilne/kod.css?v=5">
+<link rel="stylesheet" href="shryft.css?v=5">
 <style>
 body{background:#5e4327;--pen:CvC,CvL,"Marker Felt",cursive;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 nav button,#back{background:#05060d99}
@@ -35,7 +44,7 @@ nav button,#back{background:#05060d99}
 #letters article:nth-child(odd){transform:rotate(-1.4deg)}
 #letters article:nth-child(even){transform:rotate(1.2deg)}
 #letters h2{margin:0 0 8px;color:#9c1420;font:600 18px/1 var(--pen)}
-#letters p{margin:0;white-space:pre-line;font:600 23px/1.15 var(--pen)}
+#letters p{margin:0;white-space:pre-line;text-wrap:balance;font:600 23px/1.15 var(--pen)}
 #shut{margin-top:24px;height:46px;padding:0 24px;border-radius:23px;background:#ffb04f;color:#2b1200;font:600 22px/1 var(--pen)}
 #flash{position:fixed;inset:0;z-index:3;background:#fff6e4;opacity:0;pointer-events:none}
 #polaroid{position:fixed;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:22px;background:#05060d00;transition:background .5s}
@@ -58,6 +67,14 @@ nav button,#back{background:#05060d99}
 @media (min-aspect-ratio:21/20){#note{left:auto;right:5vw;bottom:auto;top:50%;transform:translate(0,-30%) rotate(-7deg) scale(.3)}#note.on{transform:translate(0,-50%) rotate(-1.5deg) scale(1)}}
 @media (min-width:700px) and (min-height:700px) and (pointer:coarse){#note,#rooms,#say,#tip,#hint{zoom:1.3}#bubble{font-size:25px}}@media (min-width:700px) and (min-height:700px) and (pointer:coarse) and (min-aspect-ratio:21/20){#note{zoom:1;right:3vw}} /* планшет: написи більші */
 @media (min-width:2200px) and (min-height:1100px) and (pointer:fine){#note,#rooms,#say,#tip,#hint,nav,#back,#letters,#shut,#polaroid div,#snapday{zoom:1.55}#bubble{font-size:31px;max-width:270px;padding:14px 22px}} /* монітор 4K: написи більші */
+/* лист із конверта */
+#lyst{position:fixed;inset:0;z-index:2;display:grid;place-content:center;background:#05060d00;transition:background .5s}
+#lyst[hidden]{display:none}#lyst.on{background:#05060d8c}
+#lyst div{box-sizing:border-box;width:min(520px,88vw);max-height:88vh;overflow:auto;padding:46px 34px 30px;text-align:center;color:#4a1a0c;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 1.5h24M0 10.5h24' stroke='%23a3101c' stroke-width='1' stroke-dasharray='2 1'/%3E%3Cpath d='M6 3l3 3-3 3-3-3z' fill='%23a3101c'/%3E%3Cpath d='M18 4l2 2-2 2-2-2z' fill='%232a1016'/%3E%3Cpath d='M12 5v2M0 5v2M24 5v2' stroke='%23a3101c' stroke-width='2'/%3E%3C/svg%3E") 0 12px/24px 12px repeat-x,linear-gradient(100deg,#fff3dc,#efd9b4);border-radius:4px;box-shadow:0 18px 50px #000b,0 0 80px #ff8a2b33;transform:translateY(24vh) rotateX(70deg) scale(.4);opacity:0;transition:transform .8s cubic-bezier(.2,1.2,.4,1),opacity .3s}
+#lyst.on div{transform:rotate(-1.2deg);opacity:1}
+#lysttext{margin:0 0 20px;white-space:pre-line;text-wrap:balance;font:600 clamp(27px,3.4vh,40px)/1.15 var(--pen)}
+#lystok{min-height:48px;padding:0 24px;border-radius:24px;background:#9c1420;color:#fff3dc;font:600 23px/1 var(--pen)}
+.dawn nav{opacity:0;pointer-events:none}nav{transition:opacity 1s}
 /* поки кімната їде, запалюється гірлянда: чотирнадцять лампочок, як чотирнадцять яєць */
 #load{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:26px;padding:0 5vw;background:radial-gradient(ellipse 90% 70% at 50% 42%,#54351a,#2a170b 60%,#160b05);transition:opacity 1s .25s,visibility 1s .25s}
 #load svg{width:min(700px,90vw);height:auto;overflow:visible}
@@ -85,20 +102,22 @@ body.ready #load{opacity:0;visibility:hidden}body:not(.ready) #hint{z-index:6}.f
 <p id="tip" role="status"></p>
 <p id="hint"></p>
 <section id="note" aria-live="polite"><p id="when"></p><p id="text"></p><button id="done">На полицю</button></section>
+<section id="lyst" hidden><div><p id="lysttext"></p><button id="lystok">Сховати лист</button></div></section>
 <section id="jar" hidden><div id="letters"></div><button id="shut">Закрити</button></section>
 <div id="flash"></div>
 <section id="polaroid" hidden><figure><canvas id="snap"></canvas><figcaption id="snapday"></figcaption></figure><div><button id="keepsnap">Зберегти фото</button><button id="unsnap">Закрити</button></div></section>
 <div id="say" role="status"></div>
-<script src="../spilne/kod.js?v=4"></script>
-<script src="foto.js?v=4"></script>
-<script src="igrashky.js?v=4"></script>
-<script src="gra.js?v=4"></script>
-<script src="lviv.js?v=4"></script>
-<script src="skrynka.js?v=4"></script>
-<script src="zblyzka.js?v=4"></script>
-<script src="kimnata/stiny.js?v=4"></script>
-<script src="kimnata/svitlo.js?v=4"></script>
-<script src="svit.js?v=4"></script>
-<script src="kinder.js?v=4"></script>
+<script src="../spilne/kod.js?v=5"></script>
+<script src="foto.js?v=5"></script>
+<script src="igrashky.js?v=5"></script>
+<script src="gra.js?v=5"></script>
+<script src="lviv.js?v=5"></script>
+<script src="skrynka.js?v=5"></script>
+<script src="zblyzka.js?v=5"></script>
+<script src="kimnata/stiny.js?v=5"></script>
+<script src="kimnata/svitlo.js?v=5"></script>
+<script src="svit.js?v=5"></script>
+<script src="sviato.js?v=5"></script>
+<script src="kinder.js?v=5"></script>
 </body>
 </html>
