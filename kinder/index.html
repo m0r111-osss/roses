@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Ельфійка</title>
+<meta property="og:title" content="Ельфійка">
+<meta property="og:description" content="Одне яйце на день">
+<meta name="description" content="Одне яйце на день">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5e4327">
+<link rel="stylesheet" href="../spilne/kod.css">
+<link rel="stylesheet" href="shryft.css">
+<style>
+body{background:#5e4327;--pen:CvC,CvL,"Marker Felt",cursive;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+nav button,#back{background:#05060d99}
+#back{position:fixed;left:calc(env(safe-area-inset-left) + 6px);top:calc(env(safe-area-inset-top) + 6px);width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+#back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sound[aria-pressed=true] .mute,#sound[aria-pressed=false] .wave{display:none}
+#tip{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 76px);margin:0;padding:0 24px;text-align:center;font:600 25px/1.05 var(--pen);color:#fff3dc;text-shadow:0 0 6px #000,0 0 3px #000,0 0 14px #000;pointer-events:none;opacity:0;transition:opacity .5s}
+#tip.on{opacity:1}
+.open #tip{bottom:calc(env(safe-area-inset-bottom) + 24px)}
+#rooms{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;padding:4px;border-radius:26px;background:#0a0c16d9;box-shadow:inset 0 0 0 1px #b9793a;transition:opacity .4s,visibility .4s}
+#rooms button{position:relative;height:44px;padding:0 14px;border-radius:22px;color:#ffd9ae;font:600 22px/1 var(--pen)}
+#rooms button[aria-current=true]{background:#ffb04f;color:#2b1200}
+@media (max-width:430px){#rooms button{padding:0 9px;font-size:21px}}
+#rooms .new::after{content:"";position:absolute;right:8px;top:8px;width:8px;height:8px;border-radius:50%;background:#ff8a2b;box-shadow:0 0 8px #ff8a2b}
+.open #rooms{opacity:0;visibility:hidden}
+#bubble{position:fixed;transform:translate(-50%,-90%) scale(.6);transform-origin:50% 100%;max-width:170px;padding:9px 14px;border-radius:16px;background:#fff1d6;color:#4a1a0c;font:600 20px/1.05 var(--pen);text-align:center;opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg)}
+#bubble.on{transform:translate(-50%,-100%) scale(1);opacity:1}
+#jar{position:fixed;inset:0;z-index:2;background:#05060de6;overflow:auto;padding:70px 20px 30px;text-align:center}
+#letters{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,300px));gap:18px;justify-content:center}
+#letters article{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 1.5h24M0 10.5h24' stroke='%23a3101c' stroke-width='1' stroke-dasharray='2 1'/%3E%3Cpath d='M6 3l3 3-3 3-3-3z' fill='%23a3101c'/%3E%3Cpath d='M18 4l2 2-2 2-2-2z' fill='%232a1016'/%3E%3Cpath d='M12 5v2M0 5v2M24 5v2' stroke='%23a3101c' stroke-width='2'/%3E%3C/svg%3E") 0 6px/24px 12px repeat-x,linear-gradient(100deg,#fff3dc,#efd9b4);color:#4a1a0c;border-radius:4px;padding:28px 18px 18px}
+#letters article:nth-child(odd){transform:rotate(-1.4deg)}
+#letters article:nth-child(even){transform:rotate(1.2deg)}
+#letters h2{margin:0 0 8px;color:#9c1420;font:600 18px/1 var(--pen)}
+#letters p{margin:0;white-space:pre-line;font:600 23px/1.15 var(--pen)}
+#shut{margin-top:24px;height:46px;padding:0 24px;border-radius:23px;background:#ffb04f;color:#2b1200;font:600 22px/1 var(--pen)}
+#flash{position:fixed;inset:0;z-index:3;background:#fff6e4;opacity:0;pointer-events:none}
+#polaroid{position:fixed;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:22px;background:#05060d00;transition:background .5s}
+#polaroid[hidden]{display:none}
+#polaroid figure{margin:0;box-sizing:border-box;width:min(92vw,760px,calc((100vh - 190px)*1.4));padding:14px 14px 0;background:#fbf3e2;box-shadow:0 18px 50px #000c;transform:translateY(60vh) rotate(9deg);transition:transform .9s cubic-bezier(.2,1.1,.4,1)}
+#polaroid.on{background:#05060dc9}
+#polaroid.on figure{transform:rotate(-2deg)}
+#snap{position:static;display:block;width:100%;height:auto}
+#snapday{padding:12px 0 16px;text-align:center;color:#4a1a0c;font:600 26px/1.05 var(--pen)}
+#polaroid div{display:flex;gap:10px}
+#polaroid button{height:46px;padding:0 22px;border-radius:23px;background:#ffb04f;color:#2b1200;font:600 22px/1 var(--pen)}
+#polaroid #unsnap{background:#0a0c16;color:#ffd9ae;box-shadow:inset 0 0 0 1px #b9793a}
+.wall #rooms,.wall #bubble,.wall #tip,.wall #back,.open #save{display:none!important}
+#say{font:600 27px/1.05 var(--pen);text-shadow:0 0 6px #000,0 0 3px #000,0 0 14px #000;bottom:calc(env(safe-area-inset-bottom) + 108px)}
+#note{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);width:min(330px,84vw);box-sizing:border-box;padding:32px 22px 26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 1.5h24M0 10.5h24' stroke='%23a3101c' stroke-width='1' stroke-dasharray='2 1'/%3E%3Cpath d='M6 3l3 3-3 3-3-3z' fill='%23a3101c'/%3E%3Cpath d='M18 4l2 2-2 2-2-2z' fill='%232a1016'/%3E%3Cpath d='M12 5v2M0 5v2M24 5v2' stroke='%23a3101c' stroke-width='2'/%3E%3C/svg%3E") 0 8px/24px 12px repeat-x,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 1.5h24M0 10.5h24' stroke='%23a3101c' stroke-width='1' stroke-dasharray='2 1'/%3E%3Cpath d='M6 3l3 3-3 3-3-3z' fill='%23a3101c'/%3E%3Cpath d='M18 4l2 2-2 2-2-2z' fill='%232a1016'/%3E%3Cpath d='M12 5v2M0 5v2M24 5v2' stroke='%23a3101c' stroke-width='2'/%3E%3C/svg%3E") 0 calc(100% - 8px)/24px 12px repeat-x,linear-gradient(100deg,#fff3dc,#efd9b4);color:#4a1a0c;border-radius:4px;box-shadow:0 14px 40px #000a,0 0 60px #ff8a2b33;transform:translate(-50%,40px) rotate(-7deg) scale(.3);opacity:0;visibility:hidden;transition:transform .7s cubic-bezier(.2,1.4,.4,1),opacity .3s,visibility .3s;text-align:center}
+#note.on{transform:translate(-50%,0) rotate(-1.5deg) scale(1);opacity:1;visibility:visible}
+#when{margin:0 0 8px;color:#9c1420;font:600 19px/1 var(--pen)}
+#text{margin:0 0 8px;white-space:pre-line;font:600 25px/1.15 var(--pen)}
+#done{min-height:44px;padding:0 18px;color:#9c1420;font:600 23px/1 var(--pen)}
+@media (min-aspect-ratio:21/20){#note{left:auto;right:5vw;bottom:auto;top:50%;transform:translate(0,-30%) rotate(-7deg) scale(.3)}#note.on{transform:translate(0,-50%) rotate(-1.5deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){#note{transition:opacity .3s,visibility .3s}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Кімната: стіл із коробкою шоколадних яєць, полиця для іграшок, фото, камін і ялинка, яку можна прикрасити. Пробіл бере сьогоднішнє яйце"></canvas>
+<button id="back" hidden aria-label="Назад до полиці"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<nav>
+<claude-share></claude-share>
+<button id="color" hidden><i id="dot"></i></button>
+<button id="sound" aria-pressed="true" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mute" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+<button id="save" hidden aria-label="Зберегти картинку"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
+</nav>
+<div id="rooms" role="group" aria-label="Куди піти"><button>Коробка</button><button>Полиця</button><button>Фото</button><button>Камін</button><button>Ялинка</button></div>
+<div id="bubble" role="status"></div>
+<p id="tip" role="status"></p>
+<p id="hint"></p>
+<section id="note" aria-live="polite"><p id="when"></p><p id="text"></p><button id="done">На полицю</button></section>
+<section id="jar" hidden><div id="letters"></div><button id="shut">Закрити</button></section>
+<div id="flash"></div>
+<section id="polaroid" hidden><figure><canvas id="snap"></canvas><figcaption id="snapday"></figcaption></figure><div><button id="keepsnap">Зберегти фото</button><button id="unsnap">Закрити</button></div></section>
+<div id="say" role="status"></div>
+<script src="../spilne/kod.js"></script>
+<script src="foto.js"></script>
+<script src="igrashky.js"></script>
+<script src="gra.js"></script>
+<script src="lviv.js"></script>
+<script src="skrynka.js"></script>
+<script src="zblyzka.js"></script>
+<script src="kimnata/stiny.js"></script>
+<script src="kimnata/svitlo.js"></script>
+<script src="svit.js"></script>
+<script src="kinder.js"></script>
+</body>
+</html>
