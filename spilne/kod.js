@@ -39,7 +39,7 @@ void main(){vec3 c=textureLod(T,uv,0.).rgb,b=vec3(0);for(int i=1;i<7;i++){float 
 /* глибокий режим: сяйво, тон і фінал з «Озера» */
 const FS_DOWN = GLSL + `in vec2 uv;uniform sampler2D T;uniform vec2 px;out vec4 o;void main(){vec3 c=vec3(0);for(int i=0;i<4;i++)c+=min(texture(T,uv+(vec2(i&1,i>>1)*2.-1.)*px).rgb,vec3(6.));c*=.25;float l=max(c.r,max(c.g,c.b));o=vec4(c*smoothstep(.28,1.1,l),1);}`;
 const FS_BLUR = GLSL + `in vec2 uv;uniform sampler2D T;uniform vec2 px;out vec4 o;void main(){vec3 c=vec3(0);float s=0.;for(int i=-6;i<=6;i++){float w=exp(-float(i*i)/14.);c+=texture(T,uv+px*float(i)).rgb*w;s+=w;}o=vec4(c/s,1);}`;
-const FS_TONE = GLSL + `in vec2 uv;uniform sampler2D T,G,G2;out vec4 o;void main(){vec3 c=texture(T,uv).rgb+texture(G,uv).rgb*.42+texture(G2,uv).rgb*.42;vec2 q=uv-vec2(.5,.52);c*=(1.-.40*dot(q,q))*1.30;c=max(c,0.);
+const FS_TONE = GLSL + `in vec2 uv;uniform sampler2D T,G,G2;out vec4 o;void main(){vec3 c=texture(T,uv).rgb+texture(G,uv).rgb*.42+texture(G2,uv).rgb*.42;vec2 q=uv-vec2(.5,.52);c*=(1.-.40*dot(q,q))*.92;c=max(c,0.);
   c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.12);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.05)),1);}`;
 const FS_DEEP = GLSL + NOISE + `uniform sampler2D T,I,A,K,V;uniform vec2 cell,grid,focus;uniform float H,rev,soft;out vec4 o;
 vec3 syn(float k){return k<.5?vec3(.62,.70,.86):k<1.5?vec3(1.,.42,.55):k<2.5?vec3(1.,.70,.32):k<3.5?vec3(.52,.86,.52):k<4.5?vec3(.45,.50,.62):vec3(.42,.78,1.);}

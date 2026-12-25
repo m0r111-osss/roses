@@ -21,7 +21,7 @@ nav button,#back{background:#05060d99}
 #tip.on{opacity:1}
 .open #tip{bottom:calc(env(safe-area-inset-bottom) + 24px)}
 #rooms{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;padding:4px;border-radius:26px;background:#0a0c16d9;box-shadow:inset 0 0 0 1px #b9793a;transition:opacity .4s,visibility .4s}
-#rooms button{position:relative;height:44px;padding:0 18px;border-radius:22px;color:#ffd9ae;font:600 22px/1 var(--pen)}
+#rooms button{position:relative;height:44px;padding:0 14px;border-radius:22px;color:#ffd9ae;font:600 22px/1 var(--pen)}
 #rooms button[aria-current=true]{background:#ffb04f;color:#2b1200}
 #rooms .new::after{content:"";position:absolute;right:8px;top:8px;width:8px;height:8px;border-radius:50%;background:#ff8a2b;box-shadow:0 0 8px #ff8a2b}
 .open #rooms{opacity:0;visibility:hidden}
@@ -56,7 +56,7 @@ nav button,#back{background:#05060d99}
 <button id="sound" aria-pressed="true" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mute" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
 <button id="save" hidden aria-label="Зберегти картинку"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
 </nav>
-<div id="rooms" role="group" aria-label="Куди піти"><button>Коробка</button><button>Полиця</button><button>Фото</button></div>
+<div id="rooms" role="group" aria-label="Куди піти"><button>Коробка</button><button>Полиця</button><button>Фото</button><button>Камін</button></div>
 <div id="bubble" role="status"></div>
 <p id="tip" role="status"></p>
 <p id="hint"></p>
