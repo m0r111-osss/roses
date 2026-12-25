@@ -26,5 +26,5 @@ if __name__ == '__main__':
         neon(body); y = [o for o in bpy.context.scene.objects if o.type == 'FONT' and abs(o.location.z - Z) < .01][0].location.y
         for v in sys.argv[1].split(','):
             t = time.time(); r = pano(v, k); b = frame(v, (y + ylo, y + yhi, zlo, zhi)); W, H = r.resolution_x, r.resolution_y; q = [max(0, math.floor(b[0] * W)), min(W, math.ceil(b[1] * W)), max(0, math.floor(b[2] * H)), min(H, math.ceil(b[3] * H))]
-            r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = q[0] / W, q[1] / W, q[2] / H, q[3] / H
+            r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (q[0] + .5) / W, min(1, (q[1] + .5) / W), (q[2] + .5) / H, min(1, (q[3] + .5) / H)  # Blender відкидає дріб
             f.file_name = 'pano_%s_%d' % (v, n); bpy.ops.render.render(write_still=False); json.dump(dict(W=W, H=H, x=q[0], y=H - q[3], w=q[1] - q[0], h=q[3] - q[2], body=body), open(os.path.join(TMP, 'pano_%s_%d.json' % (v, n)), 'w')); print(v, q, W, H, 'с', round(time.time() - t), flush=True)
