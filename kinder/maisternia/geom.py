@@ -13,6 +13,7 @@ if __name__ == '__main__':
             t = bpy.data.meshes.new_from_object(me) if False else me.copy(); o = link(bpy.data.objects.new('dec', t)); m = o.modifiers.new('t', 'TRIANGULATE'); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = cap / n; bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); me.calc_loop_triangles(); n = len(me.loop_triangles)
         v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); f = np.empty(n * 3, np.int32); me.loop_triangles.foreach_get('vertices', f); M_ = np.array(mw); v = v.reshape(-1, 3) @ M_[:3, :3].T + M_[:3, 3]; T.append(v[f].reshape(-1, 3, 3)); count[name] = count.get(name, 0) + n
     for o in [o for o in bpy.context.scene.objects if o.type == 'MESH' and base(o.name) not in SKIP]:
+        if base(o.name) in ('mug', 'hnd', 'cocoa') and (o.matrix_world @ Vector(o.bound_box[0])).y > 1.4: continue  # чашка на столі жива, її малює сцена
         if o.name.startswith('wall') or base(o.name) in ('ceil', 'fl'): pass
         elif max(o.dimensions) < .07 and base(o.name) != 'nest': continue
         only = [m.type for m in o.modifiers]; me = o.data if only == ['BEVEL'] else bpy.data.meshes.new_from_object(o.evaluated_get(dg)); add(me, o.matrix_world, CAP.get(base(o.name), 420), base(o.name))
