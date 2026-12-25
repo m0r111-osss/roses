@@ -3,7 +3,7 @@
 'use strict';
 const LOOP = 24, DAYS = 14, FIRST = new Date(2026, 11, 25), FOIL = '·.:·,.', PATCH = 92, SIZE = .84;
 const CHARS = ` .,:;'"^~-_=+*<>/\\|()[]{}!?#%&$@0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ♥·абвгґдеєжзиіїйклмнопрстуфхцчшщьюя♪♫`, GL = s => Math.max(0, CHARS.indexOf(s));
-const query = new URLSearchParams(location.search), $ = i => document.getElementById(i), test = query.has('den'), KEY = 'kinder-elfiika' + (test ? '-test' : '');
+const query = new URLSearchParams(window.PROBA || location.search), $ = i => document.getElementById(i), test = query.has('den'), KEY = 'kinder-elfiika' + (test ? '-test' : '');
 const today = () => test ? +query.get('den') - 1 : Math.floor((Date.now() - FIRST) / 864e5), dateOf = d => new Date(2026, 11, 25 + d), label = d => String(dateOf(d).getDate());
 let opened = new Set(); try { opened = new Set(JSON.parse(localStorage[KEY] || '[]')); } catch {} let placed = new Set(); try { placed = new Set(JSON.parse(localStorage[KEY + '-foto'] || '[]')); } catch {} let places = {}; try { places = JSON.parse(localStorage[KEY + '-polytsia'] || '{}'); } catch {} const keep = () => { try { localStorage[KEY] = JSON.stringify([...opened]); localStorage[KEY + '-polytsia'] = JSON.stringify(places); localStorage[KEY + '-foto'] = JSON.stringify([...placed]); } catch {} };
 /* година справжня: вночі іграшки сплять, а на ратуші видно, котра година */
