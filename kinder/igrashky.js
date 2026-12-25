@@ -15,7 +15,7 @@ const hoop = (g, c, rx, rq, r, col, o = {}) => g.surf((u, v) => { const a = (u -
 /* bigger: та сама деталь, лише більша в k разів */
 const bigger = (k, make) => g => { const R = p => p.map(x => x * k), h = { surf: (f, o) => g.surf((u, v) => R(f(u, v)), o), ball: (p, r, col, o) => g.ball(R(p), R(r), col, o), tube: (p, r, col, o) => g.tube(p.map(R), q => r(q) * k, col, o) }; make(h); return g; }, HEAD7 = 1.24, by7 = p => p.map(x => x * HEAD7);
 const TOYS = [
-  { name: 'Оленик', note: 'Тут 14 яєць.\nОдне на день, не хитруй.\nКоли відкриєш останнє,\nя вже буду поруч.',
+  { name: 'Оленик', note: 'Тут 14 яєць.\nОдне на день, не хитруй.\nКоли відкриєш останнє,\nя вже буду поруч. (надіюсь)',
     parts: [
       { c: [0, -.72, 0], pick: .75, make(g) {
         g.ball([0, 0, 0], [.60, .70, .52], FUR, { step: .085 }); g.ball([0, -.06, .16], [.41, .54, .41], CREAM, { step: .085 });
@@ -126,7 +126,7 @@ const TOYS = [
       return { base: { move: [0, 0, 0], turn: [0, 0, 0] }, head: { pivot: [0, -.05, 0], move: [.03 * look, .014 * b, .04 * look], turn: [.03 * b - .10 * look, .14 * Math.sin(s * .4 + .6) + .38 * look, .07 * Math.sin(s * .7) - .10 * look] }, group: [1], jaw: { 1: live ? .30 * smooth(1.5, 1.65, t) * (1 - smooth(1.95, 2.2, t)) : 0 },
         own: { 2: [.08 * Math.sin(s * .9), .10 * w, -.10 * w - .10 * look * Math.sin(s * 7)], 3: [0, 0, x] }, limbs: { 0: [[0, 0, 0], [-1.05 * up - 1.0 * hit, 0, .30 * up + .55 * hit, 1 + .3 * Math.max(up, hit)]], 4: [[-.16, 0, 0]] } };
     } },
-  { name: 'Ящірка', note: 'Ця дивиться в дзеркало\nй питає, почім смородина.\nА я дивлюсь на твоє фото\nй нічого не питаю.',
+  { name: 'Ящірка', note: 'Ця дивиться в дзеркало\nй питає, почьом смородіна.',
     parts: [
       { c: [0, .02, -.44], pick: .85, make(g) { // дзеркало в різьбленій рамі
         const at = (a, k = 1) => [Math.sin(a) * .90 * k, .08 + Math.cos(a) * 1.30 * k];
@@ -165,7 +165,7 @@ const TOYS = [
         for (const [s, h, k] of [[-1, .35, 1], [1, .10, .86]]) g.surf((u, v) => { const a = (u - .5) * TAU, r = .165 * k * v * (.74 + .20 * Math.cos(3 * a) + .05 * Math.cos(15 * a)) * (1 + .15 * Math.cos(a)), b = a + h; return [s * (.115 + Math.cos(b) * r), .19 + Math.sin(b) * r, .06 + .05 * v * v * Math.cos(3 * a) + .02 * v]; }, { col: (u, v) => { const a = (u - .5) * TAU; return Math.abs(Math.sin(1.5 * a)) < .10 + .05 * (1 - v) ? [.46, .66, .20] : [.20, .50, .09]; }, nu: 60, nv: 8, step: .06 });
       } }
     ],
-    eyes: { part: 2, at: [.320, .165, .345], r: [.146, .134, .116], col: [.42, .10, .62] }, talk: { any: ['Почём смородина?', 'Чого дивишся?', 'Я з салону, між іншим', 'Скидка для своїх є?'], food: ['Смородина краща', 'Беру два кіла'], night: ['Ринок зачинений', 'Навіть я вночі сплю'] },
+    eyes: { part: 2, at: [.320, .165, .345], r: [.146, .134, .116], col: [.42, .10, .62] }, talk: { any: ['Почьом смородіна?', 'Чого дивишся?', 'Я з салону, між іншим', 'Скидка для своїх є?'], food: ['Смородина краща', 'Беру два кіла'], night: ['Ринок зачинений', 'Навіть я вночі сплю'] },
     act: { at: 1.6, wait: 2.6, play: 'hmm', spit: ['???$', [[1, .93, .8], [1, .20, .16]]] },
     pose(t, s) { // повільно міряє поглядом, показує язика і підсуває смородину
       const live = t > 0 && t < 12, up = live ? smooth(.5, 1.4, t) * (1 - smooth(3.2, 4.2, t)) : 0, k = t - 1.6, lick = live && k > 0 && k < 1.1 ? Math.sin(Math.PI * k / 1.1) : Math.max(0, Math.sin(s * .37) - .985) * 60, b = Math.sin(s * 1.4), sw = .10 * Math.sin(s * 1.7) + (live && k > 0 ? .5 * Math.exp(-k * 1.2) * Math.sin(k * 7) : 0);
