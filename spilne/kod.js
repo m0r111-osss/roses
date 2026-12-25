@@ -166,11 +166,12 @@ function Kod(S) {
   /* дотик: сцена сама вирішує, що робити з рухом, а тут лише пальці й меню, яке ховається */
   let idle, sayT; const wake = () => { if (wall) return; document.body.classList.add('on'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.remove('on'), 4500); };
   const say = K.say = t => { $('say').textContent = t; $('say').classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => $('say').classList.remove('on'), 2200); };
-  K.xy = e => [(e.clientX / K.W * 2 - 1) * K.over[0] + K.over[0] - 1, (1 - e.clientY / K.H * 2) * K.over[1] - K.over[1] + 1]; // екран -> координати сцени
+  K.xy = e => { if (S.plain) { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width || 0) * 2 - 1, 1 - ((e.clientY - r.top) / r.height || 0) * 2]; } return [(e.clientX / K.W * 2 - 1) * K.over[0] + K.over[0] - 1, (1 - e.clientY / K.H * 2) * K.over[1] - K.over[1] + 1]; }; // екран -> координати сцени (у plain рахуємо від самого полотна: вбудовані браузери люблять показувати його не на весь екран)
   const down = new Map();
-  cv.addEventListener('pointerdown', e => { if (e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch {} wake(); const p = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, at: performance.now(), moved: 0 }; down.set(e.pointerId, p); K.held = down.size; S.down?.(K, K.xy(e), p); });
+  cv.addEventListener('pointerdown', e => { if (e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch {} wake(); const p = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, at: performance.now(), moved: 0, touch: e.pointerType !== 'mouse' }; down.set(e.pointerId, p); K.held = down.size; S.down?.(K, K.xy(e), p); });
   cv.addEventListener('pointermove', e => { const p = down.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved = Math.max(p.moved, Math.hypot(p.x - p.sx, p.y - p.sy)); S.move?.(K, K.xy(e), dx / Math.min(K.W, 560), dy / Math.min(K.W, 560), p); });
   const end = e => { const p = down.get(e.pointerId); if (!p) return; down.delete(e.pointerId); K.held = down.size; S.up?.(K, K.xy(e), p); $('hint').classList.add('off'); };
+  if (S.plain) cv.addEventListener('touchmove', e => e.cancelable && e.preventDefault(), { passive: false }); // щоб браузер у месенджері не забрав рух собі
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('pointermove', wake); addEventListener('focusin', wake);
   cv.addEventListener('keydown', e => { wake(); if (S.key?.(K, e.key)) e.preventDefault(); });
   let dl = null; const file = { save({ filename, data }) { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } };
@@ -178,8 +179,8 @@ function Kod(S) {
   $('save').onclick = () => { const c = clock; clock = 99; render(0); clock = c; cv.toBlob(async b => { try { await dl.save({ filename: S.file, data: b }); } catch { say('Картинку не збережено'); } }, 'image/png'); };
   $('color').onclick = () => { S.color(K); wake(); };
 
-  function fit() { K.W = innerWidth; K.H = innerHeight; if (K.W && K.H) layout(); }
-  let rt; addEventListener('resize', () => { if (film) return; clearTimeout(rt); rt = setTimeout(fit, 120); });
+  function fit() { K.W = S.plain && cv.clientWidth || innerWidth; K.H = S.plain && cv.clientHeight || innerHeight; if (K.W && K.H) layout(); }
+  let rt; const resized = () => { if (film) return; clearTimeout(rt); rt = setTimeout(fit, 120); }; addEventListener('resize', resized); if (S.plain && window.ResizeObserver) new ResizeObserver(() => { if (cv.clientWidth !== K.W || cv.clientHeight !== K.H) resized(); }).observe(cv);
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => location.reload(), 300); });
   let last = 0, seen = 0, slow = 0;
   function tick(now) {
