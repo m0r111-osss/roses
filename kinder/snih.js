@@ -4,6 +4,7 @@ const COLS = 96, FLY = 2.92, SMALL = .79, NO_SNOW = [0, 0, 0, 0], ICY = [0, 0, 0
 /* де маківка в кожного, у мірках полиці */
 const TOPS = { jar: 1.70, yarn: 1.05, box: 1.15, bowl: .75, globe: 2.05 }, topOf = i => i.day !== undefined ? 2.25 : i.food ? .62 : TOPS[i.id] || 1;
 const depthAt = (p, x) => { const H = SNIH.H[p]; if (!H || !SNIH.on) return 0; const q = clamp((x / 6.4 + 1) / 2) * (COLS - 1), a = Math.floor(q), f = q - a; return lerp(H[a], H[Math.min(COLS - 1, a + 1)], f); };
+const snowTop = (p, x) => SNIH.on ? 1.34 * Math.max(...[-1.2, -.6, 0, .6, 1.2].map(d => depthAt(p, x + d))) : 0; // найвищий горбик під річчю: тінь лягає поверх нього
 const plough = (p, x, k) => { const H = SNIH.H[p]; if (!H) return; const q = (x / 6.4 + 1) / 2 * (COLS - 1); for (let c = Math.max(0, Math.floor(q - 5)); c <= Math.min(COLS - 1, q + 5); c++) H[c] *= 1 - k * smooth(5.5, 2.5, Math.abs(c - q)) * .6; };
 const SNIH = {
   H: Array.from({ length: 4 }, () => new Float32Array(COLS)), fl: [], now: null, on: false, said: 6, due: 0,
