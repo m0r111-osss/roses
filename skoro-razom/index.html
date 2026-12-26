@@ -78,7 +78,7 @@ body:not(.full) #full .in,.full #full .out{display:none}
 #lyst.on div{transform:rotate(-1.2deg);opacity:1}
 #lysttext{margin:0 0 20px;white-space:pre-line;text-wrap:balance;font:600 clamp(27px,3.4vh,40px)/1.15 var(--pen)}
 #lystok{min-height:48px;padding:0 24px;border-radius:24px;background:#9c1420;color:#fff3dc;font:600 23px/1 var(--pen)}
-.dawn nav{opacity:0;pointer-events:none}nav{transition:opacity 1s}
+nav{transition:opacity 1s}nav button{transition:opacity 1s}.dawn nav>:not(#full){opacity:0;pointer-events:none}body.dawn.ready:not(.wall) nav:not(#x){opacity:1;visibility:visible}.dawn #full{opacity:.8}
 /* поки кімната їде, запалюється гірлянда: чотирнадцять лампочок, як чотирнадцять яєць */
 #load{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:26px;padding:0 5vw;background:radial-gradient(ellipse 90% 70% at 50% 42%,#54351a,#2a170b 60%,#160b05);transition:opacity 1s .25s,visibility 1s .25s}
 #load svg{width:min(700px,90vw);height:auto;overflow:visible}
