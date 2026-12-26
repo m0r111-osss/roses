@@ -29,7 +29,7 @@ const SNIH = {
   look(i) { const s = this.on && !i.air ? i.snow || 0 : 0; this.now = s < .02 || i.id === 'globe' ? null : i.id === 'jar' ? [s, i.y + 1.25, .2, 0] : [s, i.y + (i.ws || 0) + .1, i.day !== undefined ? 2.0 : .9, i.day !== undefined ? .22 : .10]; },
   draw(gl, use, pr) { if (!this.on || !pr) return; for (let p = 0; p < 4; p++) { const u = use(pr, place([0, L.planks[p], 0])); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform4fv(u.H, this.H[p]); gl.drawArrays(gl.TRIANGLES, 0, (COLS * 2 - 1) * 12 * 6); } }
 };
-const BRR = { any: ['Сніжок!', 'Ой, за комір!', 'Холодно-холодно', 'Ще, ще!', 'Апчхи!', 'Хмаринко, сип рівніше'], 9: ['Добре, що я в шапці', 'Ціп! Білі зернятка'], 10: ['Це сир? Ні, сніг', 'Пі! Лапки мерзнуть'], 11: ['Нарешті погода!', 'Оце я розумію', 'Сип, я зараз поїду'], 12: ['Хвіст, грій мене', 'Я тепер біла панда'], 13: ['Холодно. Обійми', 'Сніг теж обійму'] };
+const BRR = { any: ['Сніжок!', 'Ой, за комір!', 'Холодно-холодно', 'Ще, ще!', 'Апчхи!', 'Хмаринко, сип рівніше'], 9: ['Добре, що я в шапці', 'Ціп! Білі зернятка'], 10: ['Це сир? Ні, сніг', 'Пі! Лапки мерзнуть'], 11: ['Нарешті погода!', 'Оце я розумію', 'Сип, я зараз поїду'], 12: ['Хвіст, грій мене', 'Я тепер біла панда'], 13: ['Холодно. Обійми', 'Сніг теж обійму'], 15: ['Сторінки намокнуть. Угу', 'Окуляри запорошило'], 16: ['Пшшш… Я чайник', 'Гріюсь сам, дякую', 'Хто гасить камін?'] };
 const vsSnih = () => HEAD + `uniform vec4 H[${COLS / 4}];out vec3 wp,n,op;out vec4 c;out vec2 st;out float mt,sn;
 float hh(float i){int a=int(clamp(i,0.,${COLS - 1}.));return H[a>>2][a&3];}
 float deep(float x){float i=(x/6.4*.5+.5)*${COLS - 1}.,a=floor(i),f=i-a;f=f*f*(3.-2.*f);return mix(hh(a),hh(a+1.),f)*smoothstep(6.42,6.15,abs(x));}
