@@ -26,7 +26,7 @@ const SNIH = {
       if (i.day !== undefined && boss?.air.over === i && s > .42 && this.said < 0 && !i.do && !sleepy(i) && !G.want && room.near > .9 && (!FO.item || FO.item === i) && !show_ && !$('bubble').classList.contains('on')) { this.said = 13 + 8 * Math.random(); const T = BRR[i.day] || BRR.any; i.hop = .5; tell(i, T[Math.random() * T.length | 0]); play('chirp', i.day); } }
   },
   /* що засніжене зараз малюється: скільки, від якої висоти, на яку висоту, скільки дістається низові */
-  look(i) { const s = this.on && !i.air ? i.snow || 0 : 0; this.now = s < .02 || i.id === 'globe' ? null : i.id === 'jar' ? [s, i.y + 1.25, .2, 0] : [s, i.y + .1, i.day !== undefined ? 2.0 : .9, i.day !== undefined ? .22 : .10]; },
+  look(i) { const s = this.on && !i.air ? i.snow || 0 : 0; this.now = s < .02 || i.id === 'globe' ? null : i.id === 'jar' ? [s, i.y + 1.25, .2, 0] : [s, i.y + (i.ws || 0) + .1, i.day !== undefined ? 2.0 : .9, i.day !== undefined ? .22 : .10]; },
   draw(gl, use, pr) { if (!this.on || !pr) return; for (let p = 0; p < 4; p++) { const u = use(pr, place([0, L.planks[p], 0])); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform4fv(u.H, this.H[p]); gl.drawArrays(gl.TRIANGLES, 0, (COLS * 2 - 1) * 12 * 6); } }
 };
 const BRR = { any: ['Сніжок!', 'Ой, за комір!', 'Холодно-холодно', 'Ще, ще!', 'Апчхи!', 'Хмаринко, сип рівніше'], 9: ['Добре, що я в шапці', 'Ціп! Білі зернятка'], 10: ['Це сир? Ні, сніг', 'Пі! Лапки мерзнуть'], 11: ['Нарешті погода!', 'Оце я розумію', 'Сип, я зараз поїду'], 12: ['Хвіст, грій мене', 'Я тепер біла панда'], 13: ['Холодно. Обійми', 'Сніг теж обійму'] };
@@ -43,6 +43,7 @@ function fly(i, dt) {
   if (mine) { A.x = i.x; A.y = i.y; A.z += (1.0 - A.z) * (1 - Math.exp(-dt * 8)); A.way = []; A.wait = 3; A.over = null; A.drop = true; A.p = Math.max(0, under(A.y + 1)); }
   else {
     if (A.drop || busy && A.way.length) { A.drop = false; const p = [0, 1, 2, 3].sort((a, b) => Math.abs(L.planks[a] + FLY - A.y) - Math.abs(L.planks[b] + FLY - A.y))[0]; A.p = p; A.way = [[clamp(A.x, -5.2, 5.2), L.planks[p] + FLY, .4]]; A.over = below(A.way[0][0], p); }
+    if (show_?.p !== undefined && show_.t < 9.5 && !busy) { A.p = show_.p; A.over = null; A.wait = 1; A.way = [[show_.x, L.planks[show_.p] + 4.7, 2.5]]; } // на спільному фото висить над усіма
     if (!busy && !A.way.length && (A.wait -= dt) < 0) plan(i, A);
     const w = A.way[0] || [A.x, L.planks[A.p] + FLY, .4], d = [w[0] - A.x, w[1] - A.y, w[2] - A.z], r = Math.hypot(...d), top = nap ? .75 : 1.7, k = Math.min(top, r * 1.9) / Math.max(.001, r), e = 1 - Math.exp(-dt * 3.4); A.v = A.v.map((v, n) => v + (d[n] * k - v) * e); A.x += A.v[0] * dt; A.y += A.v[1] * dt; A.z += A.v[2] * dt;
     if (A.way.length && r < (A.way.length > 1 ? .5 : .14)) { A.way.shift(); if (!A.way.length) A.wait = A.over ? 4.2 + 3 * Math.random() : 2.2 + 2 * Math.random(); }
