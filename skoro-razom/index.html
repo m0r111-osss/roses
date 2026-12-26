@@ -28,6 +28,8 @@ nav button,#back{background:#05060d99}
 #back{position:fixed;left:calc(env(safe-area-inset-left) + 6px);top:calc(env(safe-area-inset-top) + 6px);width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
 #back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #sound[aria-pressed=true] .mute,#sound[aria-pressed=false] .wave{display:none}
+body:not(.full) #full .in,.full #full .out{display:none}
+@supports (-webkit-touch-callout:none){.full #back{top:calc(env(safe-area-inset-top) + 72px)}} /* айпад на весь екран малює в цьому кутку свій хрестик */
 #tip{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 76px);margin:0;padding:0 24px;text-align:center;font:600 25px/1.05 var(--pen);color:#fff3dc;text-shadow:0 0 6px #000,0 0 3px #000,0 0 14px #000;pointer-events:none;opacity:0;transition:opacity .5s}
 #tip.on{opacity:1}
 .open #tip{bottom:calc(env(safe-area-inset-bottom) + 24px)}
@@ -97,6 +99,7 @@ body.ready #load{opacity:0;visibility:hidden}body:not(.ready) #hint{z-index:6}.f
 <claude-share></claude-share>
 <button id="color" hidden><i id="dot"></i></button>
 <button id="sound" aria-pressed="true" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mute" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+<button id="full" hidden aria-label="На весь екран"><svg viewBox="0 0 24 24"><path class="out" d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/><path class="in" d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg></button>
 <button id="save" hidden aria-label="Зберегти картинку"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
 </nav>
 <div id="rooms" role="group" aria-label="Куди піти"><button>Коробка</button><button>Полиця</button><button>Фото</button><button>Камін</button><button>Ялинка</button></div>
@@ -118,8 +121,8 @@ body.ready #load{opacity:0;visibility:hidden}body:not(.ready) #hint{z-index:6}.f
 <script src="zblyzka.js?v=7"></script>
 <script src="kimnata/stiny.js?v=5"></script>
 <script src="kimnata/svitlo.js?v=5"></script>
-<script src="svit.js?v=8"></script>
+<script src="svit.js?v=9"></script>
 <script src="sviato.js?v=6"></script>
-<script src="kinder.js?v=7"></script>
+<script src="kinder.js?v=8"></script>
 </body>
 </html>
