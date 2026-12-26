@@ -166,7 +166,7 @@ function settle(p) {
 }
 /* на повну дошку можна стати лише замість когось: вони міняються місцями */
 function dropOn(i) {
-  const p = i.at[0], was = i.from; i.from = null; if (was && i.day !== undefined && i.day !== DAYS) Gra.put = p; if (i.food || i.day === DAYS || !was || spare(p, i) >= 2 * i.r - .001) return; const X = i.at[1] * (L.half - i.r);
+  const p = i.at[0], was = i.from; i.from = null; if (was && i.day !== undefined && i.day !== DAYS) { Gra.put = p; Gra.fresh = { i, t: K_.t }; } if (i.food || i.day === DAYS || !was || spare(p, i) >= 2 * i.r - .001) return; const X = i.at[1] * (L.half - i.r);
   const o = onPlank(p, i).filter(o => o.x != null && spare(p, i) + 2 * o.r >= 2 * i.r - .001 && spare(was[0], i) >= 2 * o.r - .001).sort((a, b) => Math.abs(a.x - X) - Math.abs(b.x - X))[0]; if (o) { i.at = [p, o.at[1]]; o.at = was; o.do = o.trip = null; play('whoosh'); } else { i.at = was; Gra.put = -1; play('knock'); tip('Тут уже тісно'); }
 }
 function act(d, at, size) { const a = TOYS[d].act; play(a.play); spit(at, 20, a.spit[0], a.spit[1], 2.4 * size, .13 * size, 1.1); }
