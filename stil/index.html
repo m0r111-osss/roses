@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#2a1a10"><title>Бегемотик на столі</title>
+<link rel="stylesheet" href="../kinder/shryft.css">
+<style>
+
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:1fr auto;justify-items:center;background:radial-gradient(ellipse 90% 70% at 50% 38%,#6b4526,#2a1a10 75%);color:#ffe6c4;font:600 26px/1.2 CvC,"Marker Felt",cursive;padding:env(safe-area-inset-top) 20px calc(env(safe-area-inset-bottom) + 26px);text-align:center}
+a{display:block;align-self:center;-webkit-tap-highlight-color:transparent}
+img{display:block;width:min(78vw,44vh);height:auto;border-radius:28px;box-shadow:0 18px 50px #0008}
+button{min-height:60px;padding:0 34px;border:0;border-radius:30px;background:#ffb04f;color:#2b1200;font:inherit;font-size:30px}
+button:active{transform:scale(.97)}p{margin:16px auto 0;max-width:22em;min-height:2.4em}[hidden]{display:none}
+</style>
+</head>
+<body>
+<a rel="ar" id="ar" href="begemotyk.usdz"><img src="begemotyk.jpg" alt="Бегемотик на столі" width="600" height="800"></a>
+<div><button id="go">Поставити на стіл</button><p id="p">Наведи телефон на стіл. Торкнись Бегемотика, і він озветься</p></div>
+<script>
+const a = document.getElementById('ar'), go = document.getElementById('go'), p = document.getElementById('p');
+if (a.relList?.supports?.('ar')) go.onclick = () => a.click();
+else { go.hidden = true; a.removeAttribute('href'); p.textContent = /iPhone|iPad|Macintosh.*Mobile/.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform) ? 'Відкрий цю сторінку в Safari, тут камера не працює' : 'Це працює на айфоні й айпаді. Відкрий посилання там'; }
+</script>
+</body>
+</html>
