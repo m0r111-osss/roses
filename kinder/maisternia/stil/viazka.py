@@ -35,6 +35,10 @@ def surface(s, W, H):
         a, b = U * Lm, Sm; lay = np.floor(fbm(a * 2.2 + 3, b * 2.2, 11) * 7); an = lay * 1.9 + .4; y = (a * np.sin(an) + b * np.cos(an)) / .058; f = np.mod(y, 1) - .5; z = np.sqrt(np.maximum(0, 1 - 4 * f * f)); tw = np.cos(TAU * ((a * np.cos(an) - b * np.sin(an)) / .035 + f * .8)); h = .020 * z + .003 * tw * z; tone = (.52 + .50 * z ** .8) * (1 + .09 * tw); rough = np.full((H, W), .95)
     elif mat == 12:  # сніг
         f = fbm(U * Lm * 9, Sm * 9, 13); h = .030 * f; tone = .90 + .14 * f; rough = np.full((H, W), .72)
+    elif mat == 6:  # дощечки діжки: волокно вздовж
+        g = fbm(U * Lm * 24, Sm * 2.4, 17); tone = .82 + .34 * g; h = .004 * g; rough = np.full((H, W), .64)
+    elif mat == 8:  # шкірка мандаринки: дрібні пори
+        f = fbm(U * Lm * 46, Sm * 46, 19); e = np.clip((f - .50) * 6, 0, 1); h = -.006 * e; tone = 1 - .14 * e; rough = np.full((H, W), .40)
     elif sh < 0: rough = np.full((H, W), .5)
     elif mat in (0, 1): f = fbm(U * Lm * 55, Sm * 55, 3) - .47; tone = 1 + .22 * f; h = .004 * f; rough = np.full((H, W), .93)
     else: rough = np.full((H, W), float(np.interp(sh, [.28, .6, 1.4, 2.2], [.55, .36, .18, .05])))
