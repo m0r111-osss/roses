@@ -153,7 +153,7 @@ function Kod(S) {
   }
   K.scene = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, fb.ms); gl.viewport(0, 0, K.SW, K.SH); };
   function render(dt) {
-    if (free) return renderFree(dt); S.frame(K, K.t, dt);
+    if (free) return renderFree(dt); if (S.frame(K, K.t, dt) === 'own') return; // 'own': сцена сама довела кадр до екрана
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, deep ? fb.hdr.b : fb.scene.b); gl.blitFramebuffer(0, 0, K.SW, K.SH, 0, 0, K.SW, K.SH, gl.COLOR_BUFFER_BIT, gl.NEAREST); if (S.plain) gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); if (deep) develop(); if (S.plain) return;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fb.scene.t); gl.generateMipmap(gl.TEXTURE_2D);
     if (K.raw) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb.scene.b); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); return gl.blitFramebuffer(0, 0, SW, SH, 0, 0, cv.width, cv.height, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
