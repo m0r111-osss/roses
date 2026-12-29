@@ -18,8 +18,9 @@ def pack(k):
     return at
 lo, hi = 20., 3000.
 for _ in range(30): k = (lo + hi) / 2; lo, hi = (k, hi) if pack(k) else (lo, k)
+GL = {j for j, g in enumerate(sum([[g['name']] * len(g['surfs']) for g in D['geos']], [])) if day == '4' and g == 'p0l0'}  # дзеркало ящірки
 at = pack(lo); print('поверхонь', len(F), 'пікселів на одиницю', round(lo), 'на петлю', round(lo * .125))
-A = np.zeros((SZ, SZ, 3)); N = np.zeros((SZ, SZ, 3)); N[..., 2] = 1; Rg = np.ones((SZ, SZ)) * .9
+A = np.zeros((SZ, SZ, 3)); N = np.zeros((SZ, SZ, 3)); N[..., 2] = 1; Rg = np.ones((SZ, SZ)) * .9; Mt = np.zeros((SZ, SZ))
 def put(T, x, y, w, h, q):
     """з запасом довкола: по u замкнено, по v край продовжено, щоб дрібні рівні не тягли чужий колір"""
     e = np.concatenate([q[:, -PAD:], q, q[:, :PAD]], 1); e = np.concatenate([np.repeat(e[:1], PAD, 0), e, np.repeat(e[-1:], PAD, 0)]); T[y - PAD:y + h + PAD, x - PAD:x + w + PAD] = e
@@ -27,6 +28,7 @@ for i, s in enumerate(F):
     x, y, w, h = at[i]; z, tone, rough, dx, dy = V.surface(s, w, h); C = np.asarray(s['C'], float).reshape(s['h'], s['w'], 3)
     if s['w'] > 1: C = C[np.clip(((np.arange(h) + .5) / h * s['h']).astype(int), 0, s['h'] - 1)][:, np.clip(((np.arange(w) + .5) / w * s['w']).astype(int), 0, s['w'] - 1)]
     put(A, x, y, w, h, np.clip(np.broadcast_to(C, (h, w, 3)) * tone[..., None], 0, 1)); put(N, x, y, w, h, V.normals(z, dx, dy)); put(Rg, x, y, w, h, rough)
+    if i in GL: put(A, x, y, w, h, np.ones((h, w, 3)) * [.90, .93, .95]); put(N, x, y, w, h, np.ones((h, w, 3)) * [0, 0, 1]); put(Rg, x, y, w, h, np.full((h, w), .03)); put(Mt, x, y, w, h, np.ones((h, w)))
 # ---- сітки в метрах, рух: місце, поворот, розмір окремо ----
 M = [{int(k): np.array(m, float).reshape(4, 4).T for k, m in f.items()} for f in D['frames']]; n = len(M); G = D['geos']; lid = [g['name'].startswith('lid') for g in G]
 pts = [np.concatenate([np.asarray(s['P'], float).reshape(-1, 3) for s in g['surfs']]) for g in G]; nrm = [np.concatenate([np.asarray(s['N'], float).reshape(-1, 3) for s in g['surfs']]) for g in G]
@@ -40,6 +42,8 @@ for g in G:
     uvs.append(np.concatenate(a)); tris.append(np.concatenate(b))
 for i in range(len(G)):  # грані дивляться назовні, без вироджених
     P, T = pts[i], tris[i]; c = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); ar = np.linalg.norm(c, axis=1); T, c = T[ar > 1e-9], c[ar > 1e-9]; flip = (c * nrm[i][T].mean(1)).sum(1) < 0; T[flip] = T[flip][:, ::-1]; tris[i] = T
+if day == '4':  # спинка дзеркала: зі зворотного боку крізь скло було б видно
+    i = [g['name'] for g in G].index('p0l0'); x, y, w, h = at[0]; m = len(pts[i]); d = nrm[i].mean(0); d /= np.linalg.norm(d); pts[i] = np.concatenate([pts[i], pts[i] - d * .06]); nrm[i] = np.concatenate([nrm[i], -nrm[i]]); uvs[i] = np.concatenate([uvs[i], np.tile([(x + w * .5) / SZ, 1 - (y + h * .5) / SZ], (m, 1))]); tris[i] = np.concatenate([tris[i], tris[i][:, ::-1] + m])
 print('трикутників', sum(len(t) for t in tris))
-np.savez(f'{OUT}/sitka.npz', A=A, N=N, R=Rg, U=U, foot=foot, mid=mid, n=len(G), lid=lid, **{f'p{i}': pts[i] for i in range(len(G))}, **{f'n{i}': nrm[i] for i in range(len(G))}, **{f'u{i}': uvs[i] for i in range(len(G))}, **{f't{i}': tris[i] for i in range(len(G))}, **{f'm{i}': np.stack([M[f].get(i, np.full((4, 4), np.nan)) for f in range(n)]) for i in range(len(G))})
+np.savez(f'{OUT}/sitka.npz', A=A, N=N, R=Rg, Mt=Mt, U=U, foot=foot, mid=mid, n=len(G), lid=lid, **{f'p{i}': pts[i] for i in range(len(G))}, **{f'n{i}': nrm[i] for i in range(len(G))}, **{f'u{i}': uvs[i] for i in range(len(G))}, **{f't{i}': tris[i] for i in range(len(G))}, **{f'm{i}': np.stack([M[f].get(i, np.full((4, 4), np.nan)) for f in range(n)]) for i in range(len(G))})
 Image.fromarray((srgb(A) * 255).astype(np.uint8)).save(f'{OUT}/kolir0.png'); Image.fromarray(((N * .5 + .5) * 255 + .5).astype(np.uint8)).save(f'{OUT}/relief.png')

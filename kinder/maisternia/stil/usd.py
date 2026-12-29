@@ -1,8 +1,8 @@
 """usd.py <день> <назва>: текстури, рух і дотик в один .usdz, готовий для «Швидкого перегляду» на iOS"""
 import sys, os, numpy as np, shutil; from PIL import Image; from pxr import Usd, UsdGeom, UsdShade, UsdUtils, Sdf, Gf, Vt
 HERE = os.environ.get('STIL_TMP', '/tmp/stil'); day, name = sys.argv[1], sys.argv[2]; O = f'{HERE}/out{day}'; Z = np.load(f'{O}/sitka.npz'); os.chdir(O); srgb = lambda c: np.where(c <= .0031308, 12.92 * c, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055)
-A, N, R = Z['A'], Z['N'], Z['R']; SZ = A.shape[0]; ao = np.asarray(Image.fromarray((np.clip(np.load('tini.npy'), 0, 1) * 255).astype(np.uint8)).resize((SZ, SZ), Image.BICUBIC)) / 255.; ao = np.maximum(ao, .02); A = np.clip(A, 0, 1) ** 1.28 * (.30 + .70 * ao ** .8)[..., None]
-Image.fromarray((srgb(np.clip(A, 0, 1)) * 255 + .5).astype(np.uint8)).save('kolir.jpg', quality=92, subsampling=0); Image.fromarray((np.clip(N * .5 + .5, 0, 1) * 255 + .5).astype(np.uint8)).save('relief.jpg', quality=93, subsampling=0); Image.fromarray((R * 255).astype(np.uint8)).resize((SZ // 2, SZ // 2)).save('blysk.png')
+A, N, R = Z['A'], Z['N'], Z['R']; SZ = A.shape[0]; ao = np.asarray(Image.fromarray((np.clip(np.load('tini.npy'), 0, 1) * 255).astype(np.uint8)).resize((SZ, SZ), Image.BICUBIC)) / 255.; ao = np.maximum(ao, .02); ao = np.maximum(ao, Z['Mt']); A = np.clip(A, 0, 1) ** 1.28 * (.30 + .70 * ao ** .8)[..., None]
+Image.fromarray((srgb(np.clip(A, 0, 1)) * 255 + .5).astype(np.uint8)).save('kolir.jpg', quality=90, subsampling=0); Image.fromarray((np.clip(N * .5 + .5, 0, 1) * 255 + .5).astype(np.uint8)).save('relief.jpg', quality=88, subsampling=0); MT = Z['Mt'].max() > 0; Image.fromarray((np.dstack([R, Z['Mt'], R * 0]) * 255).astype(np.uint8) if MT else (R * 255).astype(np.uint8)).resize((SZ // 2, SZ // 2)).save('blysk.png')
 U, foot, mid, n = float(Z['U']), float(Z['foot']), Z['mid'], int(Z['n']); FR = Z['m0'].shape[0]
 def quat(R_):
     """матриця -> кватерніон (w, x, y, z)"""
@@ -31,7 +31,10 @@ def tex(nm, f, space, out, ty):
     t = UsdShade.Shader.Define(st, '/Tvarynka/Viazka/' + nm); t.CreateIdAttr('UsdUVTexture'); t.CreateInput('file', Sdf.ValueTypeNames.Asset).Set(f); t.CreateInput('st', Sdf.ValueTypeNames.Float2).ConnectToSource(rd.ConnectableAPI(), 'result'); t.CreateInput('wrapS', Sdf.ValueTypeNames.Token).Set('clamp'); t.CreateInput('wrapT', Sdf.ValueTypeNames.Token).Set('clamp'); t.CreateInput('sourceColorSpace', Sdf.ValueTypeNames.Token).Set(space)
     if nm == 'Relief': t.CreateInput('scale', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(2, 2, 2, 1)); t.CreateInput('bias', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(-1, -1, -1, 0))
     t.CreateOutput(out, ty); return t
-sh.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).ConnectToSource(tex('Kolir', 'kolir.jpg', 'sRGB', 'rgb', Sdf.ValueTypeNames.Float3).ConnectableAPI(), 'rgb'); sh.CreateInput('normal', Sdf.ValueTypeNames.Normal3f).ConnectToSource(tex('Relief', 'relief.jpg', 'raw', 'rgb', Sdf.ValueTypeNames.Float3).ConnectableAPI(), 'rgb'); sh.CreateInput('roughness', Sdf.ValueTypeNames.Float).ConnectToSource(tex('Blysk', 'blysk.png', 'raw', 'r', Sdf.ValueTypeNames.Float).ConnectableAPI(), 'r'); sh.CreateInput('metallic', Sdf.ValueTypeNames.Float).Set(0.); sh.CreateInput('useSpecularWorkflow', Sdf.ValueTypeNames.Int).Set(0); sh.CreateOutput('surface', Sdf.ValueTypeNames.Token); mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), 'surface')
+sh.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).ConnectToSource(tex('Kolir', 'kolir.jpg', 'sRGB', 'rgb', Sdf.ValueTypeNames.Float3).ConnectableAPI(), 'rgb'); sh.CreateInput('normal', Sdf.ValueTypeNames.Normal3f).ConnectToSource(tex('Relief', 'relief.jpg', 'raw', 'rgb', Sdf.ValueTypeNames.Float3).ConnectableAPI(), 'rgb'); bl = tex('Blysk', 'blysk.png', 'raw', 'r', Sdf.ValueTypeNames.Float); sh.CreateInput('roughness', Sdf.ValueTypeNames.Float).ConnectToSource(bl.ConnectableAPI(), 'r'); me_ = sh.CreateInput('metallic', Sdf.ValueTypeNames.Float)
+if MT: bl.CreateOutput('g', Sdf.ValueTypeNames.Float); me_.ConnectToSource(bl.ConnectableAPI(), 'g')
+else: me_.Set(0.)
+sh.CreateInput('useSpecularWorkflow', Sdf.ValueTypeNames.Int).Set(0); sh.CreateOutput('surface', Sdf.ValueTypeNames.Token); mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), 'surface')
 f3 = lambda a: Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(a, np.float32))
 for i in range(n):
     x = UsdGeom.Xform.Define(st, f'/Tvarynka/Tilo/D{i}'); T, Q, S = trs(Z[f'm{i}']); a, b, c = x.AddTranslateOp(), x.AddOrientOp(), x.AddScaleOp()
