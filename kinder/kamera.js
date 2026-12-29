@@ -2,7 +2,7 @@
    На долоні: гра малює лише одну тваринку, а замість кімнати за нею камера. Долоню шукає ruka/robota.js просто на телефоні, відео нікуди не йде.
    На столі: готова модель stil/<назва>.usdz і «Швидкий перегляд» айфона. */
 const KAM = (() => {
-  const FILES = ['olenyk', 'begemotyk', 'zhabka', 'kotyk', 'yashchirka', 'mavpochka', 'papuha', 'murakhoid', 'mashynka', 'kurchatko', 'myshenyatko', 'pinhvinchyk', 'panda', 'koala', 'khmarynka', 'sovenyatko', 'drakonchyk'];
+  const FILES = ['olenyk', 'begemotyk', 'zhabka', 'kotyk', 'yashchirka', 'mavpochka', 'papuha', 'murakhoid', 'kapibara', 'kurchatko', 'myshenyatko', 'pinhvinchyk', 'panda', 'koala', 'khmarynka', 'sovenyatko', 'drakonchyk'];
   const TALL = .112, UNIT = TALL / 2.9, REST = .36, NEARZ = .03, FARZ = 6, BOX = 1152; // метри: зріст на долоні, одна одиниця полиці, відстань до камери, коли долоні ще нема
   const SAY = { land: ['Тут тепло', 'Яка м’яка долоня', 'О, я високо', 'Я вдома'], up: ['Юху!', 'Ііі!', 'Лечу!'], down: ['Ще!', 'Спіймала!', 'А ще вище?'], lean: ['Ой-ой', 'Тримай мене'], slip: ['Ой!', 'Бух!'], hug: ['Обіймашки', 'Тепленько', 'Не відпускай'], pass: ['Привіт!', 'А тут теж тепло', 'Стриб!'], back: ['Де долоня?', 'Я почекаю'] }, said = {};
   const O = { on: false, ready: false, wait: 0, live: true }, vec = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), sub = (a, b) => a.map((v, i) => v - b[i]), size = a => Math.hypot(...a), dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], ease = k => k * k * (3 - 2 * k);
